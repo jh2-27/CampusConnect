@@ -1,93 +1,308 @@
-# INFT3101-
+# CampusConnect
 
+**Find your people. Play together.**
 
+> **Project status:** Initial proposal / planning stage. Features and architecture described below are planned and are not yet implemented.
+>
+> **Course:** Mobile Development — Flutter Final Group Project  
+> **Institution:** Durham College  
+> **Team:** Four students (names and group number to be added)
 
-## Getting started
+## Overview
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+CampusConnect is a proposed cross-platform mobile application built with **Flutter** to help students connect for informal recreational activities on campus. Students can discover or create activity meetups at facilities such as the esports arena, gym, and other recreation spaces, then join activities that interest them.
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+For example, a student looking for two more Valorant players can publish a request specifying the facility, time, and participant limit. Other students can find the post, review its details, and join.
 
-## Add your files
+**CampusConnect is not a facility booking or reservation app.** Joining an activity does not reserve equipment, courts, or rooms, and does not guarantee facility availability.
 
-* [Create](https://docs.gitlab.com/user/project/repository/web_editor/#create-a-file) or [upload](https://docs.gitlab.com/user/project/repository/web_editor/#upload-a-file) files
-* [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## Problem and Goal
 
+Students may want to participate in recreational activities but have difficulty finding others with similar interests and compatible schedules. CampusConnect aims to make it easy to organize informal campus meetups and discover other students through a single, mobile-friendly platform.
+
+### Project objectives
+
+- Build an interactive, visually appealing Flutter app that adapts to different mobile screen sizes.
+- Implement authentication, activity discovery and management, and a basic friends system.
+- Use a live cloud database to read, write, and persist application data.
+- Demonstrate robust input validation, loading states, and graceful error handling.
+- Produce a working Android APK, source code, setup documentation, and a final report.
+
+## Planned Features
+
+### Authentication
+- Email/password registration and login using Firebase Authentication.
+- Email verification, password reset, and logout.
+- A Firestore user profile linked to the authenticated user's Firebase UID.
+
+### Activity discovery and participation
+- Browse available activity requests.
+- Filter by facility, activity type, date, and time.
+- Create an activity with a title, description, facility, date/time, and participant limit.
+- View activity details, organizer, and current participants.
+- Join or leave an activity; prevent duplicate joins and joining full activities.
+- View activities the user created or joined.
+- Allow organizers to edit or cancel their own activities.
+
+### Friends and profiles
+- Search students by unique username.
+- Send, accept, and decline friend requests.
+- See and remove friends.
+- View basic student profiles and interests.
+
+### Facilities
+- Browse supported campus facilities, initially: **Esports Arena**, **Campus Gym**, and **Recreation**.
+- View activities associated with a selected facility.
+
+### Settings
+- View or edit basic account information.
+- Sign out; optional notification and privacy preferences if time permits.
+
+### Out of scope for the initial version
+- Facility reservations or bookings.
+- Payments.
+- One-to-one chat or group messaging.
+- Complex recommendations, external maps, or live facility availability.
+
+## Planned Screens
+
+The app will contain **eight main application screens** and **three supporting authentication/profile screens** (11 wireframes in total):
+
+| Screen | Key purpose | Counts toward required core functional screens? |
+| --- | --- | --- |
+| Home Dashboard | Upcoming activities, suggestions, and shortcuts | Home (required separately) |
+| Explore Activities | Browse, search, and filter activities | Yes |
+| Create Activity | Post a new recreational meetup | Yes |
+| Activity Details | Join/leave and view participants | Yes |
+| My Activities | Manage created and joined activities | Yes |
+| Friends | Search users and manage friend requests | Yes |
+| Facilities | Explore facility-specific activity listings | Yes |
+| Settings | Account preferences and logout | Settings (required separately) |
+| Login | Sign in | No (authentication) |
+| Create Account | Register and verify an account | No (authentication) |
+| Student Profile | View student information and add a friend | Supporting screen |
+
+A password-reset flow may be implemented as a separate page or dialog. The Home and Facilities views must provide meaningful functionality rather than duplicate static listings.
+
+## Wireframes and Visual Direction
+
+**Figma wireframes:** [CampusConnect — Durham College Inspired Mobile Wireframes](https://www.figma.com/design/pvVjF74Sq3VcgmWbPoZouq)
+
+The initial Figma file contains 11 editable mobile screen layouts.
+
+The proposed interface uses a **Durham College–inspired** visual style, not an official or endorsed college design system:
+
+| Design token | Proposed color |
+| --- | --- |
+| Primary green | `#007F45` |
+| Dark green | `#005C35` |
+| Light green | `#E6F4EB` |
+| Background | `#F6F8F7` |
+
+Design priorities: consistent card patterns, legible typography, clear action buttons, intuitive navigation, responsive layouts, and friendly empty/loading/error states. Confirm brand/logo usage rules before using any official college assets.
+
+## Proposed Technology Stack
+
+| Layer | Technology | Use |
+| --- | --- | --- |
+| Mobile frontend | Flutter / Dart | Android and cross-platform UI |
+| Authentication | Firebase Authentication | Email/password accounts |
+| Database | Cloud Firestore | Users, activities, participants, friend requests, friendships |
+| State management | To be selected | App-level UI and data state |
+| Design | Figma | Wireframes and screen planning |
+| Delivery | Flutter Android build | Installable `.apk` |
+
+### How Firebase works here
+
+Unlike Strapi, which commonly exposes generated REST endpoints for content types, Firebase offers Flutter SDKs for authentication and Firestore access. The Flutter app can directly read and write authorized Firestore documents using `firebase_auth` and `cloud_firestore`; the team does **not** need to create its own REST API for the core MVP. Firebase Security Rules must still enforce permissions. Cloud Functions are optional for more advanced trusted operations.
+
+## Proposed Firestore Data Model
+
+Illustrative collections (subject to refinement during implementation):
+
+```text
+users/{uid}
+  displayName
+  username
+  interests
+  createdAt
+
+activities/{activityId}
+  title
+  description
+  facility
+  activityType
+  startsAt             # Firestore timestamp
+  organizerId          # Firebase Auth UID
+  maxParticipants
+  participantIds       # initial MVP approach
+  status               # open / full / cancelled / completed
+  createdAt
+
+friendRequests/{requestId}
+  senderId
+  receiverId
+  status               # pending / accepted / declined
+  createdAt
+
+friendships/{friendshipId}
+  userIds              # two accepted friends
+  createdAt
 ```
-cd existing_repo
-git remote add origin https://gitlab.com/jh2-27/inft3101-01-group14.git
-git branch -M main
-git push -uf origin main
+
+Notes:
+- Use server timestamps when recording creation times.
+- Enforce unique usernames (for example, with a reserved-username document pattern or a trusted server-side operation).
+- Use Firestore transactions to enforce participant limits and avoid duplicate joins under concurrent use.
+- Use transactions/batched writes for friend-request acceptance and friendship creation, with rules that validate allowed state changes.
+- Scope profile, activity, and friendship read/write permissions with Firestore Security Rules. Do not trust UI-only checks.
+- Avoid storing passwords or other authentication secrets in Firestore.
+- Consider a participant subcollection if the simple `participantIds` approach becomes too limiting.
+
+## Firebase Setup (Planned)
+
+**Prerequisites:** Flutter SDK, Android SDK/emulator or Android device, Google account, and Firebase CLI.
+
+1. Create a project in the [Firebase Console](https://console.firebase.google.com/).
+2. Install and log into the Firebase CLI; install FlutterFire CLI:
+
+   ```bash
+   firebase login
+   dart pub global activate flutterfire_cli
+   ```
+
+   If the Firebase CLI is not installed, follow the [official Firebase CLI installation guide](https://firebase.google.com/docs/cli).
+
+3. From the Flutter project folder:
+
+   ```bash
+   flutter pub add firebase_core firebase_auth cloud_firestore
+   flutterfire configure
+   ```
+
+4. Initialize Firebase in `main.dart` using the generated `firebase_options.dart`:
+
+   ```dart
+   import 'package:firebase_core/firebase_core.dart';
+   import 'firebase_options.dart';
+
+   Future<void> main() async {
+     WidgetsFlutterBinding.ensureInitialized();
+     await Firebase.initializeApp(
+       options: DefaultFirebaseOptions.currentPlatform,
+     );
+     runApp(const MyApp());
+   }
+   ```
+
+   Add `import 'package:flutter/material.dart';` and define `MyApp` in the actual app.
+
+5. Enable **Email/Password** under Firebase Authentication → Sign-in method.
+6. Create a Cloud Firestore database in an appropriate region.
+7. Configure and test restrictive **Firestore Security Rules** before connecting real users. Do not deploy unrestricted test-mode rules.
+8. Test signup/login, one activity write, one activity read, data persistence after restart, and failure behavior with no network.
+
+Official guides: [FlutterFire setup](https://firebase.google.com/docs/flutter/setup) · [Firebase Auth](https://firebase.google.com/docs/auth/flutter/start) · [Firestore](https://firebase.google.com/docs/firestore/quickstart) · [Firestore Security Rules](https://firebase.google.com/docs/firestore/security/get-started)
+
+## Primary User Flow
+
+```text
+Launch app
+   ↓
+Sign up / Log in
+   ↓
+Home Dashboard
+   ↓
+Explore Activities ── Filter by facility / time / type
+   ↓
+Open Activity Details
+   ↓
+Join or Leave → Participant list updates in Firestore
+
+Alternative path: Home → Create Activity → Publish to Firestore
+Social path: Friends → Search Username → Send Request → Accept → Friends List
 ```
 
-## Integrate with your tools
+**Core demo scenario:** Account A publishes a Valorant meetup. Account B logs in on another device/session, discovers the meetup, and joins it. Account A sees the updated participant count. Both accounts still see the correct data after restarting the app.
 
-* [Set up project integrations](https://gitlab.com/jh2-27/inft3101-01-group14/-/settings/integrations)
+## Team Roles
 
-## Collaborate with your team
+All four members will contribute to actual technical development. Names and individual assignments will be added after the group agrees on task ownership.
 
-* [Invite team members and collaborators](https://docs.gitlab.com/user/project/members/)
-* [Create a new merge request](https://docs.gitlab.com/user/project/merge_requests/creating_merge_requests/)
-* [Automatically close issues from merge requests](https://docs.gitlab.com/user/project/issues/managing_issues/#closing-issues-automatically)
-* [Enable merge request approvals](https://docs.gitlab.com/user/project/merge_requests/approvals/)
-* [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+| Role | Primary responsibility | Suggested technical contribution |
+| --- | --- | --- |
+| Project Manager / Developer | Timeline, checkpoints, integration, documentation | Navigation/app shell, integration tests, APK build |
+| UI/UX Designer / Frontend Developer | Responsive design, reusable components, navigation | Flutter screen layouts and interactive widgets |
+| Backend Developer 1 — Database & Integration | Firebase configuration, data model, access control | Authentication, Firestore repositories, Security Rules |
+| Backend Developer 2 — Application Logic & Features | Core behavior, state handling, validation | Join/leave logic, friend requests, error states |
 
-## Test and Deploy
+Use Git feature branches, code reviews, shared conventions, and regular integration/testing sessions to avoid merge conflicts.
 
-Use the built-in continuous integration in GitLab.
+## Three-Week Development Plan
 
-* [Get started with GitLab CI/CD](https://docs.gitlab.com/ci/quick_start/)
-* [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/user/application_security/sast/)
-* [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/topics/autodevops/requirements/)
-* [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/user/clusters/agent/)
-* [Set up protected environments](https://docs.gitlab.com/ci/environments/protected_environments/)
+### Week 1 — Concept approval (15%)
+- Finalize the app concept, scope, name, and major user flows.
+- Present the Figma wireframes.
+- Assign team members and create the Git repository.
+- Decide the navigation structure and Firebase data model.
+- Get instructor approval.
 
-***
+### Week 2 — 50% development checkpoint (25%)
+- Demonstrate at least **four functional screens** with working navigation.
+- Configure Firebase and demonstrate a live database connection.
+- Show at least one successful Firestore read and write.
+- Aim to have authentication and basic activity listing/creation working.
+- Have each team member explain and demonstrate their contribution.
 
-# Editing this README
+### Week 3 — Final demo and submission (60%)
+- Complete the planned primary screens and interactions.
+- Implement friend requests and friends list.
+- Verify data persistence, input validation, security rules, and graceful failure handling.
+- Test on multiple screen sizes and a physical Android device.
+- Build and install the release APK.
+- Prepare screenshots, report, database setup guide, and member reflections.
+- Rehearse the live multi-user demo.
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+## Testing Checklist
 
-## Suggestions for a good README
+- [ ] Register, verify email, sign in, reset password, and log out.
+- [ ] Prevent unauthenticated access to protected data.
+- [ ] Create an activity and retrieve it in another signed-in session.
+- [ ] Filter by facility, activity type, and date/time.
+- [ ] Join an activity; prevent duplicate joins and exceeding capacity.
+- [ ] Leave an activity; organizer can edit or cancel their own activity.
+- [ ] Send, accept, decline, and remove friend connections.
+- [ ] Prevent unauthorized changes to another student's profile or activity.
+- [ ] Confirm cloud data survives app termination/restart.
+- [ ] Show helpful loading, empty, validation, and connection-error states.
+- [ ] Test on different device sizes and build/install the APK.
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+## Deliverables
 
-## Name
-Choose a self-explaining name for your project.
+- [ ] Original Flutter source code (`.dart`) and required assets in a ZIP file.
+- [ ] Working Android APK.
+- [ ] Firebase/database setup documentation and security-rule deployment instructions.
+- [ ] Word or PDF report with cover page, Durham College logo (if permitted), table of contents, app description, annotated screenshots, drawbacks, testing, and individual reflections.
+- [ ] In-person app demonstration covering main interactions and live database persistence.
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+## Risks and Limitations
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+- **Three-week deadline:** Prioritize the core activity workflow; keep chat and advanced recommendations out of scope.
+- **Firebase learning curve:** Validate auth and Firestore CRUD in a small proof of concept early.
+- **Concurrent joins:** Use transactions to protect capacity and prevent race conditions.
+- **Privacy and misuse:** Minimize stored personal data; design appropriate profile visibility and access rules.
+- **Facility accuracy:** Facilities and activities are student-organized; actual access and availability must be confirmed independently.
+- **Connectivity:** Firestore is the required live database; show clear network error and retry states even if local caching is enabled.
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+## Open Decisions
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+- [ ] Confirm the final app name with the group and instructor.
+- [ ] Decide whether all users must verify a college email or whether generic email/password signup is sufficient for the MVP.
+- [ ] Confirm which campus facilities and activity types to support.
+- [ ] Choose state management and project folder conventions.
+- [ ] Decide whether friend search uses exact username only.
+- [ ] Confirm acceptable use of Durham College branding/assets.
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+---
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+**Disclaimer:** CampusConnect is a proposed student coursework project. It is not an official Durham College service and does not book or guarantee access to campus facilities.
