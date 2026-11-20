@@ -1,10 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:group_project_repo/core/constants/friend_constants.dart';
 
 class FriendRequestModel {
   final String requestId;
   final String senderId;
   final String receiverId;
-  final String status;
+  final FriendshipStatus status;
   final DateTime? createdAt;
 
   FriendRequestModel({
@@ -41,11 +42,13 @@ class FriendRequestModel {
         ? map['requestId'].toString()
         : documentId;
 
+    final parsedStatus = FriendshipStatus.fromValue(requireString('status'));
+
     return FriendRequestModel(
       requestId: resolvedId,
       senderId: requireString('senderId'),
       receiverId: requireString('receiverId'),
-      status: requireString('status'),
+      status: parsedStatus,
       createdAt: parsedCreatedAt,
     );
   }
@@ -55,7 +58,7 @@ class FriendRequestModel {
       'requestId': requestId,
       'senderId': senderId,
       'receiverId': receiverId,
-      'status': status,
+      'status': status.value,
       'createdAt': FieldValue.serverTimestamp(),
     };
   }

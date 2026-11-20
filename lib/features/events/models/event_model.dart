@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:group_project_repo/core/constants/event_constants.dart';
 
 class EventModel {
   final String eventId;
@@ -7,9 +8,9 @@ class EventModel {
   final String organizerId;
   final String facilityId;
   final DateTime startAt;
-  final String eventType;
+  final EventType eventType;
   final int maxParticipants;
-  final String status;
+  final EventStatus status;
   final DateTime? createdAt;
   final int eventDuration;
 
@@ -64,6 +65,9 @@ class EventModel {
       parsedCreatedAt = rawCreatedAt;
     }
 
+    final parsedType = EventType.fromValue(requireString('eventType'));
+    final parsedStatus = EventStatus.fromValue(requireString('status'));
+
     final resolvedId = (map['eventId']?.toString().trim().isNotEmpty == true)
         ? map['eventId'].toString()
         : documentId;
@@ -75,9 +79,9 @@ class EventModel {
       organizerId: requireString('organizerId'),
       facilityId: requireString('facilityId'),
       startAt: requireDateTime('startAt'),
-      eventType: requireString('eventType'),
+      eventType: parsedType,
       maxParticipants: requireInt('maxParticipants'),
-      status: requireString('status'),
+      status: parsedStatus,
       createdAt: parsedCreatedAt,
       eventDuration: requireInt('eventDuration'),
     );
@@ -91,9 +95,9 @@ class EventModel {
       'organizerId': organizerId,
       'facilityId': facilityId,
       'startAt': Timestamp.fromDate(startAt),
-      'eventType': eventType,
+      'eventType': eventType.value,
       'maxParticipants': maxParticipants,
-      'status': status,
+      'status': status.value,
       'createdAt': createdAt != null
           ? Timestamp.fromDate(createdAt!)
           : FieldValue.serverTimestamp(),
