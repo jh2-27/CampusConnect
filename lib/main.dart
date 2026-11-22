@@ -1,7 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:group_project_repo/firebase_options.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
-import 'package:shadcn_flutter_material/shadcn_flutter_material.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,13 +14,16 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialShadcnApp(
+    return ShadcnApp(
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         // Default values can be modified:
-        typography: Typography.geist()
+        typography: Typography.geist(
+
+        )
       ),
       home: Scaffold(
+        backgroundColor: Color(0xFF0B8261),
         child: Center(
           child: SingleChildScrollView(
             child: Container(
@@ -33,7 +35,7 @@ class MainApp extends StatelessWidget {
                   // Firebase message
                   Text(
                     'Firebase connected successfully',
-                  ).sans.textCenter.underline.x6Large.bold.secondaryForeground.inlineCode,
+                  ).sans.textCenter.underline.x6Large.bold,
                   
                   // Font weight 400
                   Text(
@@ -49,6 +51,7 @@ class MainApp extends StatelessWidget {
                   Text(
                     'Public sans: Font weight 400',
                     style: TextStyle(
+                      inherit: false, // Required to prevent inheriting shadcn's font package
                       fontFamily: 'PublicSans',
                       fontWeight: FontWeight.w400,
                       fontSize: 64,
@@ -59,6 +62,7 @@ class MainApp extends StatelessWidget {
                   Text(
                     'Public sans: Font weight 600',
                     style: TextStyle(
+                      inherit: false,
                       fontFamily: 'PublicSans',
                       fontWeight: FontWeight.w600,
                       fontSize: 64,
@@ -69,6 +73,7 @@ class MainApp extends StatelessWidget {
                   Text(
                     'Poppins: Font weight 400',
                     style: TextStyle(
+                      inherit: false,
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w400,
                       fontSize: 64,
@@ -79,6 +84,7 @@ class MainApp extends StatelessWidget {
                   Text(
                     'Poppins: Font weight 600',
                     style: TextStyle(
+                      inherit: false,
                       fontFamily: 'Poppins',
                       fontWeight: FontWeight.w600,
                       fontSize: 64,
@@ -88,6 +94,7 @@ class MainApp extends StatelessWidget {
                   Text(
                     'Inter: Font weight 400',
                     style: TextStyle(
+                      inherit: false,
                       fontFamily: 'Inter',
                       fontWeight: FontWeight.w400,
                       fontSize: 64,
@@ -97,6 +104,7 @@ class MainApp extends StatelessWidget {
                   Text(
                     'Inter: Font weight 600',
                     style: TextStyle(
+                      inherit: false,
                       fontFamily: 'Inter',
                       fontWeight: FontWeight.w600,
                       fontSize: 64,
