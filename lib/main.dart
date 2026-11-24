@@ -1,23 +1,16 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:group_project_repo/app.dart';
+import 'package:group_project_repo/features/auth/repositories/user_repository.dart';
+import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/firebase_options.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  runApp(const MainApp());
-}
 
-class MainApp extends StatelessWidget {
-  const MainApp({super.key});
+  final userRepository = UserRepository();
+  final authService = AuthService(userRepository: userRepository);
 
-  @override
-  Widget build(BuildContext context) {
-    return const MaterialApp(
-      home: Scaffold(
-        body: Center(child: Text('Firebase connected successfully')),
-      ),
-    );
-  }
+  runApp(CampusConnectApp(authService: authService));
 }
