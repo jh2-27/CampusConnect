@@ -1,75 +1,79 @@
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 class AppTheme {
   AppTheme._();
 
   static const double borderRadius = 0.75;
-  static const String headingFontFamily = 'SpaceGrotesk';
-  static const String bodyFontFamily = 'Poppins';
-  static Typography get typography {
-    final defaultTypography = Typography.geist();
+
+  static ShadTextTheme get textTheme {
+    final defaultTextTheme = ShadTextTheme();
 
     TextStyle heading(TextStyle style) =>
-        style.copyWith(fontFamily: headingFontFamily);
+        GoogleFonts.spaceGrotesk(textStyle: style);
 
-    TextStyle body(TextStyle style) =>
-        style.copyWith(fontFamily: bodyFontFamily);
+    TextStyle body(TextStyle style) => GoogleFonts.poppins(textStyle: style);
 
-    return defaultTypography.copyWith(
-      sans: () => body(defaultTypography.sans),
-      base: () => body(defaultTypography.base),
-      p: () => body(defaultTypography.p),
-      small: () => body(defaultTypography.small),
+    return defaultTextTheme.copyWith(
+      // Headings -> Space Grotesk
+      h1Large: heading(defaultTextTheme.h1Large),
+      h1: heading(defaultTextTheme.h1),
+      h2: heading(defaultTextTheme.h2),
+      h3: heading(defaultTextTheme.h3),
+      h4: heading(defaultTextTheme.h4),
 
-      h1: () => heading(defaultTypography.h1),
-      h2: () => heading(defaultTypography.h2),
-      h3: () => heading(defaultTypography.h3),
-      h4: () => heading(defaultTypography.h4),
+      // Body text -> Poppins
+      p: body(defaultTextTheme.p),
+      blockquote: body(defaultTextTheme.blockquote),
+      table: body(defaultTextTheme.table),
+      list: body(defaultTextTheme.list),
+      lead: body(defaultTextTheme.lead),
+      large: body(defaultTextTheme.large),
+      small: body(defaultTextTheme.small),
+      muted: body(defaultTextTheme.muted),
     );
   }
 
-  static ThemeData get light => ThemeData(
-    colorScheme: ColorSchemes.lightZinc,
-    radius: borderRadius,
-    typography: typography,
+  static ShadThemeData get light => ShadThemeData(
+    brightness: Brightness.light,
+    colorScheme: const ShadZincColorScheme.light(),
+    radius: BorderRadius.circular(borderRadius),
+    textTheme: textTheme,
   );
 
-  static ThemeData get dark => ThemeData(
-    colorScheme: ColorSchemes.darkZinc,
-    radius: borderRadius,
-    typography: typography,
+  static ShadThemeData get dark => ShadThemeData(
+    brightness: Brightness.dark,
+    colorScheme: const ShadZincColorScheme.dark(),
+    radius: BorderRadius.circular(borderRadius),
+    textTheme: textTheme,
   );
 
-  // Headings -> Poppins
+  // Headings -> Space Grotesk
+
   static TextStyle headingLarge(BuildContext context) {
-    final base = Theme.of(context).typography.h2;
-    return base.copyWith(fontFamily: headingFontFamily, package: null);
+    return ShadTheme.of(context).textTheme.h2;
   }
 
   static TextStyle headingMedium(BuildContext context) {
-    final base = Theme.of(context).typography.h3;
-    return base.copyWith(fontFamily: headingFontFamily);
+    return ShadTheme.of(context).textTheme.h3;
   }
 
   static TextStyle headingSmall(BuildContext context) {
-    final base = Theme.of(context).typography.h4;
-    return base.copyWith(fontFamily: headingFontFamily, inherit: false);
+    return ShadTheme.of(context).textTheme.h4;
   }
 
-  // Normal / UI text -> Inter
+  // Normal / UI text -> Poppins
+
   static TextStyle body(BuildContext context) {
-    final base = Theme.of(context).typography.p;
-    return base.copyWith(fontFamily: bodyFontFamily);
+    return ShadTheme.of(context).textTheme.p;
   }
 
   static TextStyle bodyMedium(BuildContext context) {
-    final base = Theme.of(context).typography.p;
-    return base.copyWith(fontFamily: bodyFontFamily);
+    return ShadTheme.of(context).textTheme.large;
   }
 
   static TextStyle caption(BuildContext context) {
-    final base = Theme.of(context).typography.small;
-    return base.copyWith(fontFamily: bodyFontFamily);
+    return ShadTheme.of(context).textTheme.small;
   }
 }

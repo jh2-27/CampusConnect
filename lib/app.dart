@@ -1,5 +1,5 @@
-import 'package:google_fonts/google_fonts.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 
@@ -10,18 +10,12 @@ class CampusConnectApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ShadcnApp(
+    return ShadApp(
       title: 'CampusConnect',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
-      surfaceBuilder: (context, child) {
-        return ColoredBox(
-          color: Theme.of(context).colorScheme.background,
-          child: child,
-        );
-      },
       home: _AuthGate(authService: authService),
     );
   }
@@ -34,57 +28,32 @@ class _AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<AuthSession>(
-      stream: authService.watchAuthSession(),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            !snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('qgyw', style: AppTheme.headingLarge(context)),
+            const SizedBox(height: 16),
 
-        if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              'Error: ${snapshot.error}',
+            Text(
+              'Welcome to CampusConnect!',
+              style: AppTheme.headingMedium(context),
+            ),
+            const SizedBox(height: 12),
+
+            Text(
+              'Connect with classmates, discover events, '
+              'and stay updated on campus.',
+              textAlign: TextAlign.center,
               style: AppTheme.body(context),
             ),
-          );
-        }
+            const SizedBox(height: 16),
 
-        final session = snapshot.data ?? AuthSession.unauthenticated;
-
-        if (!session.isSignedIn) {
-          return Column(
-            children: [
-              Text('Space Grotesk TEST', style: AppTheme.headingLarge(context)),
-
-              Text(
-                'Poppins TEST',
-                style: GoogleFonts.poppins(
-                  fontSize: 32,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ],
-          );
-        }
-
-        if (session.needsOnboarding || session.profile == null) {
-          return Center(
-            child: Text(
-              'Onboarding Screen',
-              style: AppTheme.headingLarge(context),
-            ),
-          );
-        }
-
-        return Center(
-          child: Text(
-            'Signed in as ${session.profile!.displayName}',
-            style: AppTheme.headingMedium(context),
-          ),
-        );
-      },
+            Text('Typography test - Poppins', style: AppTheme.caption(context)),
+          ],
+        ),
+      ),
     );
   }
 }
