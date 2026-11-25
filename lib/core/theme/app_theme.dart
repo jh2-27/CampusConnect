@@ -40,6 +40,29 @@ class AppTheme {
     colorScheme: const ShadZincColorScheme.light(),
     radius: BorderRadius.circular(borderRadius),
     textTheme: textTheme,
+    outlineButtonTheme: ShadButtonTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+      ),
+    ),
+    primaryButtonTheme: ShadButtonTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+      ),
+    ),
+    secondaryButtonTheme: ShadButtonTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+      ),
+    ),
+    inputTheme: ShadInputTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+        secondaryFocusedBorder: ShadBorder(
+          radius: BorderRadius.all(Radius.circular(14)),
+        ),
+      ),
+    ),
   );
 
   static ShadThemeData get dark => ShadThemeData(
@@ -47,6 +70,29 @@ class AppTheme {
     colorScheme: const ShadZincColorScheme.dark(),
     radius: BorderRadius.circular(borderRadius),
     textTheme: textTheme,
+    outlineButtonTheme: ShadButtonTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+      ),
+    ),
+    primaryButtonTheme: ShadButtonTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+      ),
+    ),
+    secondaryButtonTheme: ShadButtonTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+      ),
+    ),
+    inputTheme: ShadInputTheme(
+      decoration: const ShadDecoration(
+        border: ShadBorder(radius: BorderRadius.all(Radius.circular(14))),
+        secondaryFocusedBorder: ShadBorder(
+          radius: BorderRadius.all(Radius.circular(14)),
+        ),
+      ),
+    ),
   );
 
   // Headings -> Space Grotesk

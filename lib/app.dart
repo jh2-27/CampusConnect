@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
+import 'package:group_project_repo/features/auth/ui/screens/login_screen.dart';
 
 class CampusConnectApp extends StatelessWidget {
   final AuthService authService;
@@ -28,32 +29,55 @@ class _AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('qgyw', style: AppTheme.headingLarge(context)),
-            const SizedBox(height: 16),
+    return StreamBuilder<AuthSession>(
+      stream: authService.watchAuthSession(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
+          return Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
 
-            Text(
-              'Welcome to CampusConnect!',
+        if (snapshot.hasError) {
+          return Scaffold(
+            body: Center(
+              child: Text(
+                'Error: ${snapshot.error}',
+                style: AppTheme.body(context),
+              ),
+            ),
+          );
+        }
+
+        final session = snapshot.data ?? AuthSession.unauthenticated;
+
+        if (!session.isSignedIn) {
+          return LoginScreen(
+            authService: authService,
+            // Wire this once your sign-up screen is ready:
+            // onSignUpTap: () { ... },
+          );
+        }
+
+        if (session.needsOnboarding || session.profile == null) {
+          return Scaffold(
+            body: Center(
+              child: Text(
+                'Onboarding Screen',
+                style: AppTheme.headingLarge(context),
+              ),
+            ),
+          );
+        }
+
+        return Scaffold(
+          body: Center(
+            child: Text(
+              'Signed in as ${session.profile!.displayName}',
               style: AppTheme.headingMedium(context),
             ),
-            const SizedBox(height: 12),
-
-            Text(
-              'Connect with classmates, discover events, '
-              'and stay updated on campus.',
-              textAlign: TextAlign.center,
-              style: AppTheme.body(context),
-            ),
-            const SizedBox(height: 16),
-
-            Text('Typography test - Poppins', style: AppTheme.caption(context)),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
   }
 }
