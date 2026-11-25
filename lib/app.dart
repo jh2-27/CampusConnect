@@ -1,3 +1,4 @@
+import 'package:group_project_repo/features/auth/ui/screens/onboarding_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
@@ -68,22 +69,13 @@ class _AuthGate extends StatelessWidget {
         }
 
         if (session.needsOnboarding || session.profile == null) {
-          return Scaffold(
-            body: Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Onboarding Screen',
-                    style: AppTheme.headingLarge(context),
-                  ),
-                  ShadButton(
-                    onPressed: authService.signOut,
-                    child: Text('Log out'),
-                  ),
-                ],
-              ),
-            ),
+          final userId = session.uid ?? session.profile?.userId ?? '';
+          final email = session.profile?.email ?? '';
+
+          return OnboardingScreen(
+            authService: authService,
+            userId: userId,
+            email: email,
           );
         }
 
