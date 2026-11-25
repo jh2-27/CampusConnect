@@ -34,7 +34,16 @@ class _AuthGate extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting &&
             !snapshot.hasData) {
-          return Scaffold(body: Center(child: CircularProgressIndicator()));
+          return Scaffold(
+            body: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.6,
+                ),
+                child: const SizedBox(height: 4, child: ShadProgress()),
+              ),
+            ),
+          );
         }
 
         if (snapshot.hasError) {
@@ -61,9 +70,18 @@ class _AuthGate extends StatelessWidget {
         if (session.needsOnboarding || session.profile == null) {
           return Scaffold(
             body: Center(
-              child: Text(
-                'Onboarding Screen',
-                style: AppTheme.headingLarge(context),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Onboarding Screen',
+                    style: AppTheme.headingLarge(context),
+                  ),
+                  ShadButton(
+                    onPressed: authService.signOut,
+                    child: Text('Log out'),
+                  ),
+                ],
               ),
             ),
           );

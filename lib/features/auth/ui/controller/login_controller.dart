@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 
@@ -42,7 +43,13 @@ class LoginController extends ChangeNotifier {
     final cleanEmail = email.trim();
 
     if (cleanEmail.isEmpty) {
-      _errorMessage = 'Please enter your student email.';
+      _errorMessage = 'Please enter your DC mail.';
+      notifyListeners();
+      return false;
+    }
+
+    if (!_isDcmailEmail(cleanEmail)) {
+      _errorMessage = 'Please use an email address ending in @dcmail.ca.';
       notifyListeners();
       return false;
     }
@@ -80,11 +87,20 @@ class LoginController extends ChangeNotifier {
     }
   }
 
+  bool _isDcmailEmail(String email) {
+    return RegExp(
+      r'^[^@\s]+@dcmail\.ca$',
+      caseSensitive: false,
+    ).hasMatch(email);
+  }
+
   String _formatError(Object error) {
-    final message = error.toString().trim();
+    final message = error is FirebaseAuthException
+        ? error.message?.trim() ?? ''
+        : error.toString().trim().replaceFirst(RegExp(r'^Exception:\s*'), '');
     if (message.isEmpty) {
       return 'Authentication failed. Please try again.';
     }
-    return message.replaceFirst(RegExp(r'^Exception:\s*'), '');
+    return message;
   }
 }

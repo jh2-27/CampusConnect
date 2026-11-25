@@ -312,10 +312,11 @@ class _LoginScreenState extends State<LoginScreen> {
         ShadButton(
           onPressed: _controller.isLoading ? null : _handleSubmit,
           child: _controller.isLoading
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+              ? ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.sizeOf(context).width * 0.2,
+                  ),
+                  child: const SizedBox(height: 4, child: ShadProgress()),
                 )
               : Text(submitLabel),
         ),
