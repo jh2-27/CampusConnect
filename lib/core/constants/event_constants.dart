@@ -1,10 +1,10 @@
 enum EventType {
-  study('study'),
-  sports('sports'),
-  social('social'),
-  gaming('gaming'),
-  club('club'),
-  fitness('fitness');
+  study('Study'),
+  sports('Sports'),
+  social('Social'),
+  gaming('Gaming'),
+  club('Club'),
+  fitness('Fitness');
 
   final String value;
   const EventType(this.value);

@@ -116,11 +116,11 @@ final List<EventModel> dummyEvents = [
     eventDuration: 90,
   ),
 
-  // Gym (EventType.fitness)
+  // Fitness (EventType.fitness)
   EventModel(
     eventId: 'event_010',
     title: 'Evening Strength & Conditioning',
-    description: 'Guided circuit and mobility session in the campus gym.',
+    description: 'Guided circuit and mobility session in the campus Fitness.',
     organizerId: 'user_004',
     facilityId: 'facility_006',
     startAt: DateTime(2026, 12, 10, 17, 30),

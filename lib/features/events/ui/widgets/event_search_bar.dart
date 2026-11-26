@@ -61,7 +61,7 @@ class EventSearchBar extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(color: Color(0xFF008348), width: 1.5),
+            borderSide: BorderSide(color: colors.foreground, width: 1.5),
           ),
         ),
       ),

@@ -8,8 +8,6 @@ import '../../../../core/widgets/navigation/campus_bottom_nav_bar.dart';
 import '../../models/event_model.dart';
 import '../widgets/event_card.dart';
 
-const Color _primaryGreen = Color(0xFF008348);
-
 class EventDetailsScreen extends StatelessWidget {
   const EventDetailsScreen({super.key, required this.event});
 
@@ -165,7 +163,6 @@ class _EventSummary extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: _primaryGreen,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -199,7 +196,7 @@ class _EventSummary extends StatelessWidget {
                 Icons.circle,
                 size: 8,
                 color: event.status == EventStatus.open
-                    ? Colors.white
+                    ? Colors.green
                     : colors.foreground.withValues(alpha: 0.6),
               ),
               const SizedBox(width: 6),
@@ -248,7 +245,7 @@ class _InformationTile extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(icon, color: _primaryGreen),
+          Icon(icon, color: colors.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

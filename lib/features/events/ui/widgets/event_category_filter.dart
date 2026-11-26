@@ -14,10 +14,12 @@ class EventCategoryFilter extends StatelessWidget {
   static const categories = [
     'All',
     'Today',
-    'Sports',
-    'Gym',
-    'Gaming',
     'Study',
+    'Sports',
+    'Social',
+    'Gaming',
+    'Club',
+    'Fitness',
   ];
 
   @override
@@ -41,7 +43,7 @@ class EventCategoryFilter extends StatelessWidget {
             showCheckmark: false,
             onSelected: (_) => onCategorySelected(category),
             backgroundColor: colors.muted,
-            selectedColor: const Color(0xFF008348),
+            selectedColor: colors.foreground.withValues(alpha: 0.65),
             labelStyle: TextStyle(
               color: selected
                   ? Colors.white

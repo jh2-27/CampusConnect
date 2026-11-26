@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
-import '../../../../core/constants/event_constants.dart';
-import '../../../../core/theme/app_theme.dart';
+import 'package:group_project_repo/core/constants/event_constants.dart';
+import 'package:group_project_repo/core/theme/app_theme.dart';
 import '../../models/event_model.dart';
 
 class EventCard extends StatelessWidget {
@@ -36,7 +36,7 @@ class EventCard extends StatelessWidget {
                   Icon(
                     Icons.event_available_outlined,
                     size: 16,
-                    color: colors.foreground.withValues(alpha: 0.58),
+                    color: colors.foreground.withValues(alpha: 0.65),
                   ),
                   const SizedBox(width: 5),
                   Flexible(
@@ -67,7 +67,7 @@ class EventCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: AppTheme.body(
                     context,
-                  ).copyWith(color: colors.foreground.withValues(alpha: 0.68)),
+                  ).copyWith(color: colors.foreground.withValues(alpha: 0.65)),
                 ),
               ],
               const SizedBox(height: 14),
@@ -116,18 +116,20 @@ class EventTypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = ShadTheme.of(context).colorScheme;
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: inverse
             ? Colors.white.withValues(alpha: 0.16)
-            : const Color(0xFF008348).withValues(alpha: 0.1),
+            : colors.primary.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
         _label,
         style: AppTheme.caption(context).copyWith(
-          color: inverse ? Colors.white : const Color(0xFF008348),
+          color: inverse ? Colors.white : colors.primary,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -136,7 +138,7 @@ class EventTypeBadge extends StatelessWidget {
 
   String get _label {
     return switch (type) {
-      EventType.fitness => 'Gym',
+      EventType.fitness => 'Fitness',
       EventType.gaming => 'Gaming',
       EventType.sports => 'Sports',
       EventType.study => 'Study',

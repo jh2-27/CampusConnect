@@ -26,7 +26,6 @@ class _EventsScreenState extends State<EventsScreen> {
 
   String _selectedCategory = 'All';
 
-  static const Color primaryGreen = Color(0xFF008348);
 
   @override
   void dispose() {
@@ -46,10 +45,13 @@ class _EventsScreenState extends State<EventsScreen> {
               event.eventType.value.toLowerCase().contains(query);
 
           final matchesCategory = switch (_selectedCategory) {
-            'Sports' => event.eventType == EventType.sports,
-            'Gym' => event.eventType == EventType.fitness,
-            'Gaming' => event.eventType == EventType.gaming,
+            'All' => true,
             'Study' => event.eventType == EventType.study,
+            'Sports' => event.eventType == EventType.sports,
+            'Social' => event.eventType == EventType.social,
+            'Gaming' => event.eventType == EventType.gaming,
+            'Club' => event.eventType == EventType.club,
+            'Fitness' => event.eventType == EventType.fitness,
             _ => true,
           };
 
@@ -117,7 +119,7 @@ class _EventsScreenState extends State<EventsScreen> {
           Text(
             'CAMPUS LIFE',
             style: AppTheme.caption(context).copyWith(
-              color: primaryGreen,
+              color: colors.foreground.withValues(alpha: 0.65),
               fontWeight: FontWeight.w600,
               letterSpacing: 1.1,
             ),
