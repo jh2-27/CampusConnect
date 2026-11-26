@@ -26,6 +26,7 @@ flutter:
 
   assets:
     - assets/images/welcome-bg.jpg
+    - assets/images/campusconnect-logo.svg
 
   fonts:
     - family: SpaceGrotesk
