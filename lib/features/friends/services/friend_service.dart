@@ -6,8 +6,7 @@ import 'package:group_project_repo/features/friends/repositories/friend_reposito
 class FriendService {
   final FriendRepository _friendRepository;
 
-  FriendService({required FriendRepository friendRepository})
-    : _friendRepository = friendRepository;
+  FriendService({required this._friendRepository});
 
   Stream<List<FriendRequestModel>> watchIncomingRequests(String userId) {
     final cleanUserId = userId.trim();
