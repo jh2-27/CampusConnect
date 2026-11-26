@@ -20,6 +20,14 @@ class IdentityStep extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         OnboardingField(
+          label: 'Email',
+          placeholder: "",
+          controller: controller.emailController,
+          enabled: false,
+          onChanged: (_) => controller.clearError(),
+        ),
+        const SizedBox(height: 14),
+        OnboardingField(
           label: 'Display Name *',
           placeholder: 'e.g. Tony Stark',
           controller: controller.displayNameController,

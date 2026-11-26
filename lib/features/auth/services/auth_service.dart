@@ -4,10 +4,16 @@ import 'package:group_project_repo/features/auth/repositories/user_repository.da
 
 class AuthSession {
   final String? uid;
+  final String? email;
   final UserModel? profile;
   final bool needsOnboarding;
 
-  const AuthSession({this.uid, this.profile, this.needsOnboarding = false});
+  const AuthSession({
+    this.uid,
+    this.email,
+    this.profile,
+    this.needsOnboarding = false,
+  });
 
   bool get isSignedIn => uid != null;
   bool get isReady => uid != null && profile != null && !needsOnboarding;
@@ -37,6 +43,7 @@ class AuthService {
       if (existingProfile == null) {
         return AuthSession(
           uid: firebaseUser.uid,
+          email: firebaseUser.email,
           profile: null,
           needsOnboarding: true,
         );
@@ -44,6 +51,7 @@ class AuthService {
 
       return AuthSession(
         uid: firebaseUser.uid,
+        email: firebaseUser.email,
         profile: existingProfile,
         needsOnboarding: false,
       );

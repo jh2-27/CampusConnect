@@ -34,7 +34,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
   @override
   void initState() {
     super.initState();
-    _onboarding = OnboardingController(authService: widget.authService);
+    _onboarding = OnboardingController(
+      authService: widget.authService,
+      email: widget.email,
+    );
     _pageController = PageController(initialPage: _onboarding.currentStep);
   }
 

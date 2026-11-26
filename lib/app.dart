@@ -1,4 +1,6 @@
+import 'package:group_project_repo/core/routing/app_routes.dart';
 import 'package:group_project_repo/features/auth/ui/screens/onboarding_screen.dart';
+import 'package:group_project_repo/features/home/ui/screens/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
@@ -18,6 +20,10 @@ class CampusConnectApp extends StatelessWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: ThemeMode.system,
+      routes: {
+        AppRoutes.login: (_) => LoginScreen(authService: authService),
+        AppRoutes.home: (_) => const HomeScreen(),
+      },
       home: _AuthGate(authService: authService),
     );
   }
@@ -61,32 +67,21 @@ class _AuthGate extends StatelessWidget {
         final session = snapshot.data ?? AuthSession.unauthenticated;
 
         if (!session.isSignedIn) {
-          return LoginScreen(
-            authService: authService,
-            // Wire this once your sign-up screen is ready:
-            // onSignUpTap: () { ... },
-          );
+          return LoginScreen(authService: authService);
         }
 
         if (session.needsOnboarding || session.profile == null) {
           final userId = session.uid ?? session.profile?.userId ?? '';
-          final email = session.profile?.email ?? '';
+          final email = session.email;
 
           return OnboardingScreen(
             authService: authService,
             userId: userId,
-            email: email,
+            email: email ?? "",
           );
         }
 
-        return Scaffold(
-          body: Center(
-            child: Text(
-              'Signed in as ${session.profile!.displayName}',
-              style: AppTheme.headingMedium(context),
-            ),
-          ),
-        );
+        return const HomeScreen();
       },
     );
   }
