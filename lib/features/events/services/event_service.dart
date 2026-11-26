@@ -8,10 +8,9 @@ class EventService {
   final FacilityRepository _facilityRepository;
 
   EventService({
-    required EventRepository eventRepository,
-    required FacilityRepository facilityRepository,
-  }) : _eventRepository = eventRepository,
-       _facilityRepository = facilityRepository;
+    required this._eventRepository,
+    required this._facilityRepository,
+  });
 
   Stream<List<EventModel>> watchOpenEvents() {
     return _eventRepository.watchOpenEvents();

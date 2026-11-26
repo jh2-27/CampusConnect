@@ -7,8 +7,7 @@ enum AuthMode { welcome, login, signUp }
 class LoginController extends ChangeNotifier {
   final AuthService _authService;
 
-  LoginController({required AuthService authService})
-    : _authService = authService;
+  LoginController({required this._authService});
 
   AuthMode _mode = AuthMode.welcome;
   bool _isLoading = false;

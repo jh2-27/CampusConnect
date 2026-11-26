@@ -21,9 +21,8 @@ class AuthService {
 
   AuthService({
     FirebaseAuth? firebaseAuth,
-    required UserRepository userRepository,
-  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-       _userRepository = userRepository;
+    required this._userRepository,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   Stream<AuthSession> watchAuthSession() {
     return _firebaseAuth.authStateChanges().asyncMap((firebaseUser) async {

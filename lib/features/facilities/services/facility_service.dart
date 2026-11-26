@@ -4,8 +4,7 @@ import 'package:group_project_repo/features/facilities/repositories/facility_rep
 class FacilityService {
   final FacilityRepository _facilityRepository;
 
-  FacilityService({required FacilityRepository facilityRepository})
-    : _facilityRepository = facilityRepository;
+  FacilityService({required this._facilityRepository});
 
   Future<List<FacilityModel>> getFacilities({bool activeOnly = true}) async {
     final facilities = await _facilityRepository.getAllFacilities();
