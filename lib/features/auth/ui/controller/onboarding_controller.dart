@@ -1,11 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart'; // Adjust path if needed
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OnboardingController extends ChangeNotifier {
   final AuthService authService;
+  final String email;
 
-  OnboardingController({required this.authService});
+  OnboardingController({required this.authService, required this.email})
+    : emailController = TextEditingController(text: email);
 
   int _currentStep = 0;
   int get currentStep => _currentStep;
@@ -16,8 +18,17 @@ class OnboardingController extends ChangeNotifier {
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
+  static const List<String> presetAvatars = [
+    'assets/avatars/avatar-lady1.png',
+    'assets/avatars/avatar-lady2.png',
+    'assets/avatars/avatar-lady3.png',
+    'assets/avatars/avatar-male1.png',
+    'assets/avatars/avatar-male2.png',
+    'assets/avatars/avatar-male3.png',
+  ];
 
   // Step 1: Identity
+  final TextEditingController emailController;
   final displayNameController = TextEditingController();
   final usernameController = TextEditingController();
   final programNameController = TextEditingController();
@@ -33,16 +44,16 @@ class OnboardingController extends ChangeNotifier {
 
   double get progress => (_currentStep + 1) / totalSteps;
 
+  void setPhotoUrl(String? path) {
+    selectedPhotoUrl = path;
+    notifyListeners();
+  }
+
   void clearError() {
     if (_errorMessage != null) {
       _errorMessage = null;
       notifyListeners();
     }
-  }
-
-  void setPhotoUrl(String? url) {
-    selectedPhotoUrl = url;
-    notifyListeners();
   }
 
   bool canProceed() {
@@ -77,6 +88,24 @@ class OnboardingController extends ChangeNotifier {
     }
   }
 
+  String? _normalizeHandle(String raw, {required List<String> urlPrefixes}) {
+    var value = raw.trim();
+    if (value.isEmpty) return null;
+
+    for (final prefix in urlPrefixes) {
+      if (value.toLowerCase().startsWith(prefix)) {
+        value = value.substring(prefix.length);
+        break;
+      }
+    }
+
+    // Strip leading '@' or trailing slashes
+    value = value
+        .replaceFirst(RegExp(r'^@+'), '')
+        .replaceAll(RegExp(r'/+$'), '');
+    return value.isEmpty ? null : value;
+  }
+
   Future<bool> saveProfile({
     required String userId,
     required String email,
@@ -93,15 +122,31 @@ class OnboardingController extends ChangeNotifier {
 
     try {
       final socialsMap = <String, String>{};
-      if (instagramController.text.trim().isNotEmpty) {
-        socialsMap['instagram'] = instagramController.text.trim();
-      }
-      if (githubController.text.trim().isNotEmpty) {
-        socialsMap['github'] = githubController.text.trim();
-      }
-      if (discordController.text.trim().isNotEmpty) {
-        socialsMap['discord'] = discordController.text.trim();
-      }
+
+      final ig = _normalizeHandle(
+        instagramController.text,
+        urlPrefixes: [
+          'https://www.instagram.com/',
+          'https://instagram.com/',
+          'http://instagram.com/',
+        ],
+      );
+      if (ig != null) socialsMap['instagram'] = ig;
+
+      final gh = _normalizeHandle(
+        githubController.text,
+        urlPrefixes: ['https://github.com/', 'http://github.com/'],
+      );
+      if (gh != null) socialsMap['github'] = gh;
+
+      final dc = _normalizeHandle(
+        discordController.text,
+        urlPrefixes: [
+          'https://discord.com/users/',
+          'https://discordapp.com/users/',
+        ],
+      );
+      if (dc != null) socialsMap['discord'] = dc;
 
       final updatedUser = UserModel(
         userId: userId,
@@ -117,8 +162,7 @@ class OnboardingController extends ChangeNotifier {
         createdAt: DateTime.now(),
       );
 
-      // Save user profile via your service repository here
-      // await authService.updateUserProfile(updatedUser);
+      await authService.completeOnboarding(updatedUser);
 
       _isSaving = false;
       notifyListeners();
@@ -133,6 +177,7 @@ class OnboardingController extends ChangeNotifier {
 
   @override
   void dispose() {
+    emailController.dispose();
     displayNameController.dispose();
     usernameController.dispose();
     programNameController.dispose();

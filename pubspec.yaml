@@ -26,6 +26,13 @@ flutter:
 
   assets:
     - assets/images/welcome-bg.jpg
+    - assets/avatars/avatar-lady1.png
+    - assets/avatars/avatar-lady2.png
+    - assets/avatars/avatar-lady3.png
+    - assets/avatars/avatar-male1.png
+    - assets/avatars/avatar-male2.png
+    - assets/avatars/avatar-male3.png
+
     - assets/images/campusconnect-logo.svg
 
   fonts:

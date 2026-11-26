@@ -5,7 +5,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 class SocialStep extends StatelessWidget {
-  const SocialStep({super.key, required this.controller, required this.colorScheme});
+  const SocialStep({
+    super.key,
+    required this.controller,
+    required this.colorScheme,
+  });
   final OnboardingController controller;
   final ShadColorScheme colorScheme;
 
@@ -15,10 +19,7 @@ class SocialStep extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          "Connect your socials",
-          style: AppTheme.headingLarge(context),
-        ),
+        Text("Connect your socials", style: AppTheme.headingLarge(context)),
         const SizedBox(height: 6),
         Text(
           'Optional. Make it easy for new campus friends to reach you.',
@@ -36,7 +37,7 @@ class SocialStep extends StatelessWidget {
         const SizedBox(height: 14),
         OnboardingField(
           label: 'Github Username',
-          placeholder: 'username',
+          placeholder: '@username',
           controller: controller.githubController,
           enabled: !controller.isSaving,
           onChanged: (_) => controller.clearError(),
@@ -44,7 +45,7 @@ class SocialStep extends StatelessWidget {
         const SizedBox(height: 14),
         OnboardingField(
           label: 'Discord tag',
-          placeholder: 'username',
+          placeholder: '@username',
           controller: controller.discordController,
           enabled: !controller.isSaving,
         ),
