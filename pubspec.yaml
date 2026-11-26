@@ -33,6 +33,7 @@ flutter:
     - assets/avatars/avatar-male2.png
     - assets/avatars/avatar-male3.png
 
+    - assets/images/campusconnect-logo.svg
 
   fonts:
     - family: SpaceGrotesk
