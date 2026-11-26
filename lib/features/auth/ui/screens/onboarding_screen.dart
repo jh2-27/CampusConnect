@@ -62,13 +62,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         );
       }
     } else {
-      final success = await _onboarding.saveProfile(
-        userId: widget.userId,
-        email: widget.email,
-      );
-      if (success && mounted) {
-        // AuthGate automatically transitions to Home on session/profile ready
-      }
+      await _onboarding.saveProfile(userId: widget.userId, email: widget.email);
     }
   }
 

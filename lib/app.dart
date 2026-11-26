@@ -1,6 +1,7 @@
 import 'package:group_project_repo/core/routing/app_routes.dart';
 import 'package:group_project_repo/features/auth/ui/screens/onboarding_screen.dart';
 import 'package:group_project_repo/features/home/ui/screens/home_screen.dart';
+import 'package:group_project_repo/features/home/ui/controller/home_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
@@ -22,7 +23,9 @@ class CampusConnectApp extends StatelessWidget {
       themeMode: ThemeMode.system,
       routes: {
         AppRoutes.login: (_) => LoginScreen(authService: authService),
-        AppRoutes.home: (_) => const HomeScreen(),
+        AppRoutes.home: (_) => HomeScreen(
+          controller: HomeController(authService: authService),
+        ),
       },
       home: _AuthGate(authService: authService),
     );
@@ -81,7 +84,9 @@ class _AuthGate extends StatelessWidget {
           );
         }
 
-        return const HomeScreen();
+        return HomeScreen(
+          controller: HomeController(authService: authService),
+        );
       },
     );
   }

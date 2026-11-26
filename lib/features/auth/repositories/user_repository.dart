@@ -5,10 +5,9 @@ class UserRepository {
   final FirebaseFirestore _firestore;
 
   UserRepository({FirebaseFirestore? firestore})
-      : _firestore = firestore ?? FirebaseFirestore.instance;
+    : _firestore = firestore ?? FirebaseFirestore.instance;
 
-  CollectionReference get _usersRef =>
-      _firestore.collection('users');
+  CollectionReference get _usersRef => _firestore.collection('users');
 
   Map<String, dynamic> _readDocData(DocumentSnapshot doc) {
     final rawData = doc.data();
@@ -40,6 +39,20 @@ class UserRepository {
     }
 
     return UserModel.fromMap(_readDocData(doc), doc.id);
+  }
+
+  Stream<UserModel?> watchUserById(String userId) {
+    if (userId.trim().isEmpty) {
+      return Stream.error(ArgumentError('userId cannot be empty'));
+    }
+
+    return _usersRef.doc(userId).snapshots().map((doc) {
+      if (!doc.exists) {
+        return null;
+      }
+
+      return UserModel.fromMap(_readDocData(doc), doc.id);
+    });
   }
 
   Future<void> updateUserProfile({

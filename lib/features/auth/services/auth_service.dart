@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart';
 import 'package:group_project_repo/features/auth/repositories/user_repository.dart';
+import 'package:rxdart/rxdart.dart';
 
 class AuthSession {
   final String? uid;
@@ -29,32 +30,24 @@ class AuthService {
     FirebaseAuth? firebaseAuth,
     required UserRepository userRepository,
   }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
+       // Keep the repository field private while exposing a public constructor parameter.
+       // ignore: prefer_initializing_formals
        _userRepository = userRepository;
 
   Stream<AuthSession> watchAuthSession() {
-    return _firebaseAuth.authStateChanges().asyncMap((firebaseUser) async {
+    return _firebaseAuth.authStateChanges().switchMap((firebaseUser) {
       if (firebaseUser == null) {
-        return AuthSession.unauthenticated;
+        return Stream.value(AuthSession.unauthenticated);
       }
 
-      final existingProfile = await _userRepository.getUserById(
-        firebaseUser.uid,
-      );
-      if (existingProfile == null) {
+      return _userRepository.watchUserById(firebaseUser.uid).map((profile) {
         return AuthSession(
           uid: firebaseUser.uid,
           email: firebaseUser.email,
-          profile: null,
-          needsOnboarding: true,
+          profile: profile,
+          needsOnboarding: profile == null,
         );
-      }
-
-      return AuthSession(
-        uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        profile: existingProfile,
-        needsOnboarding: false,
-      );
+      });
     });
   }
 
