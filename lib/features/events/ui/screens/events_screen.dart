@@ -5,6 +5,7 @@ import 'package:group_project_repo/core/constants/event_constants.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
+import 'package:group_project_repo/features/profile/ui/screens/profile_screen.dart';
 
 import '../../models/event_model.dart';
 import '../data/dummy_events.dart';
@@ -13,9 +14,12 @@ import '../widgets/event_category_filter.dart';
 import '../widgets/event_search_bar.dart';
 import '../widgets/events_section_header.dart';
 import 'event_details_screen.dart';
+import 'package:group_project_repo/features/events/ui/controller/events_controller.dart';
 
 class EventsScreen extends StatefulWidget {
-  const EventsScreen({super.key});
+  final EventsController controller;
+
+  const EventsScreen({super.key, required this.controller});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -77,7 +81,14 @@ class _EventsScreenState extends State<EventsScreen> {
       backgroundColor: colors.background,
       body: CustomScrollView(
         slivers: [
-          const CampusAppBar(),
+          CampusAppBar(
+            onProfilePressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    ProfileScreen(authService: widget.controller.authService),
+              ),
+            ),
+          ),
           SliverToBoxAdapter(child: _buildIntro(context)),
           SliverToBoxAdapter(child: _buildSearchSection(context)),
           SliverToBoxAdapter(child: _buildCategoryFilters(context)),

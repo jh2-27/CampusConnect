@@ -10,6 +10,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/auth/ui/screens/login_screen.dart';
+import 'package:group_project_repo/features/events/ui/controller/events_controller.dart';
 
 class CampusConnectApp extends StatelessWidget {
   final AuthService authService;
@@ -28,7 +29,8 @@ class CampusConnectApp extends StatelessWidget {
         AppRoutes.login: (_) => LoginScreen(authService: authService),
         AppRoutes.home: (_) =>
             HomeScreen(controller: HomeController(authService: authService)),
-        AppRoutes.events: (_) => const EventsScreen(),
+        AppRoutes.events: (_) => 
+            EventsScreen(controller: EventsController(authService: authService)),
         AppRoutes.facilities: (_) => const FacilitiesTabScreen(),
         AppRoutes.friends: (_) => const FriendsTabScreen(),
       },
