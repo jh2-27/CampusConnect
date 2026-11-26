@@ -35,6 +35,9 @@ flutter:
     - assets/avatars/avatar-male3.png
 
     - assets/images/campusconnect-logo.svg
+    - assets/images/cropped-campusconnect-transparentbg.svg
+    - assets/images/esports-facility.jpg
+
 
   fonts:
     - family: SpaceGrotesk

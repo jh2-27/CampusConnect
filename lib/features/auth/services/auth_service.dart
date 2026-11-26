@@ -26,10 +26,8 @@ class AuthService {
   final FirebaseAuth _firebaseAuth;
   final UserRepository _userRepository;
 
-  AuthService({
-    FirebaseAuth? firebaseAuth,
-    required this._userRepository,
-  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
+  AuthService({FirebaseAuth? firebaseAuth, required this._userRepository})
+    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   Stream<AuthSession> watchAuthSession() {
     return _firebaseAuth.authStateChanges().switchMap((firebaseUser) {
@@ -70,6 +68,18 @@ class AuthService {
 
   Future<void> completeOnboarding(UserModel user) async {
     await _userRepository.saveUser(user);
+  }
+
+  Future<void> updateSocials(Map<String, String>? socials) {
+    return updateProfile(updates: {'socials': socials});
+  }
+
+  Future<void> updateProfile({required Map<String, dynamic> updates}) {
+    final userId = _firebaseAuth.currentUser?.uid;
+    if (userId == null) {
+      throw StateError('You must be signed in to update your profile.');
+    }
+    return _userRepository.updateUserProfile(userId: userId, updates: updates);
   }
 
   Future<void> signOut() {

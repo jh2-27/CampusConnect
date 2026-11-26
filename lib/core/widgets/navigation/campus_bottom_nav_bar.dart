@@ -1,7 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart'
-    show Icons, NavigationBar, NavigationDestination;
+    show NavigationBar, NavigationDestination;
 import 'package:shadcn_ui/shadcn_ui.dart';
+import 'package:group_project_repo/core/routing/app_routes.dart';
 
 /// The destinations displayed by [CampusBottomNavBar].
 enum CampusDestination { home, events, facilities, friends }
@@ -20,29 +21,42 @@ class CampusBottomNavBar extends StatelessWidget {
     final theme = ShadTheme.of(context);
     return NavigationBar(
       selectedIndex: selectedDestination.index,
+      onDestinationSelected: (index) {
+        final destination = CampusDestination.values[index];
+        if (destination == selectedDestination) return;
+
+        final navigator = Navigator.of(context);
+        final routeName = switch (destination) {
+          CampusDestination.home => AppRoutes.home,
+          CampusDestination.events => AppRoutes.events,
+          CampusDestination.facilities => AppRoutes.facilities,
+          CampusDestination.friends => AppRoutes.friends,
+        };
+        navigator.pushNamed(routeName);
+      },
       backgroundColor: theme.colorScheme.background,
       indicatorColor: theme.colorScheme.muted,
       elevation: 0,
       height: 72,
       destinations: const [
         NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
+          icon: Icon(LucideIcons.house),
+          selectedIcon: Icon(LucideIcons.house),
           label: 'Home',
         ),
         NavigationDestination(
-          icon: Icon(Icons.event_outlined),
-          selectedIcon: Icon(Icons.event),
+          icon: Icon(LucideIcons.calendarRange),
+          selectedIcon: Icon(LucideIcons.calendarRange),
           label: 'Events',
         ),
         NavigationDestination(
-          icon: Icon(Icons.apartment_outlined),
-          selectedIcon: Icon(Icons.apartment),
+          icon: Icon(LucideIcons.buildingComplex),
+          selectedIcon: Icon(LucideIcons.buildingComplex),
           label: 'Facilities',
         ),
         NavigationDestination(
-          icon: Icon(Icons.groups_outlined),
-          selectedIcon: Icon(Icons.groups),
+          icon: Icon(LucideIcons.userRoundGroup),
+          selectedIcon: Icon(LucideIcons.userRoundGroup),
           label: 'Friends',
         ),
       ],

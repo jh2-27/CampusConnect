@@ -3,4 +3,7 @@ abstract final class AppRoutes {
   static const String register = '/register';
   static const String onboarding = '/onboarding';
   static const String home = '/home';
+  static const String events = '/events';
+  static const String facilities = '/facilities';
+  static const String friends = '/friends';
 }

@@ -3,6 +3,7 @@ class FacilityModel {
   final String name;
   final String description;
   final String location;
+  final String? imageUrl;
   final String facilityType;
   final bool isActive;
 
@@ -11,6 +12,7 @@ class FacilityModel {
     required this.name,
     required this.description,
     required this.location,
+    this.imageUrl,
     required this.facilityType,
     required this.isActive,
   });
@@ -43,6 +45,7 @@ class FacilityModel {
       name: requireString('name'),
       description: requireString('description'),
       location: requireString('location'),
+      imageUrl: (map['imageUrl'] ?? map['photoUrl'])?.toString(),
       facilityType: requireString('facilityType'),
       isActive: requireBool('isActive'),
     );
@@ -54,6 +57,7 @@ class FacilityModel {
       'name': name,
       'description': description,
       'location': location,
+      'imageUrl': imageUrl,
       'facilityType': facilityType,
       'isActive': isActive,
     };

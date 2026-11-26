@@ -4,14 +4,14 @@ import 'package:group_project_repo/features/facilities/repositories/facility_rep
 class FacilityService {
   final FacilityRepository _facilityRepository;
 
-  FacilityService({required this._facilityRepository});
+  FacilityService(this._facilityRepository);
 
   Future<List<FacilityModel>> getFacilities({bool activeOnly = true}) async {
-    final facilities = await _facilityRepository.getAllFacilities();
-    if (!activeOnly) {
-      return facilities;
-    }
-    return facilities.where((facility) => facility.isActive).toList();
+    final facilities = await _facilityRepository.getAllFacilities(
+      onlyActive: activeOnly,
+    );
+    facilities.sort((a, b) => a.name.compareTo(b.name));
+    return facilities;
   }
 
   Future<FacilityModel?> getFacilityById(String facilityId) {

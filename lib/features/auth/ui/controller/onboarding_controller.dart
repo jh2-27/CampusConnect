@@ -18,14 +18,6 @@ class OnboardingController extends ChangeNotifier {
 
   String? _errorMessage;
   String? get errorMessage => _errorMessage;
-  static const List<String> presetAvatars = [
-    'assets/avatars/avatar-lady1.png',
-    'assets/avatars/avatar-lady2.png',
-    'assets/avatars/avatar-lady3.png',
-    'assets/avatars/avatar-male1.png',
-    'assets/avatars/avatar-male2.png',
-    'assets/avatars/avatar-male3.png',
-  ];
 
   // Step 1: Identity
   final TextEditingController emailController;

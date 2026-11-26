@@ -13,7 +13,7 @@ class FacilityRepository {
     Query query = _facilitiesRef;
 
     if (onlyActive) {
-      query = query.where('isActive', isEqualTo: 'true');
+      query = query.where('isActive', isEqualTo: true);
     }
 
     final snapshot = await query.get();
