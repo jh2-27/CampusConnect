@@ -114,7 +114,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               alignment: Alignment.bottomCenter,
                               children: [
                                 ...previousChildren,
-                                if (currentChild != null) currentChild,
+                                ?currentChild,
                               ],
                             );
                           },

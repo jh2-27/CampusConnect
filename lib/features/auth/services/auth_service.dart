@@ -28,11 +28,8 @@ class AuthService {
 
   AuthService({
     FirebaseAuth? firebaseAuth,
-    required UserRepository userRepository,
-  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance,
-       // Keep the repository field private while exposing a public constructor parameter.
-       // ignore: prefer_initializing_formals
-       _userRepository = userRepository;
+    required this._userRepository,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   Stream<AuthSession> watchAuthSession() {
     return _firebaseAuth.authStateChanges().switchMap((firebaseUser) {
