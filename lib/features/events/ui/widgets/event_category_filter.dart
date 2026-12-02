@@ -42,21 +42,17 @@ class EventCategoryFilter extends StatelessWidget {
             selected: selected,
             showCheckmark: false,
             onSelected: (_) => onCategorySelected(category),
-            backgroundColor: colors.muted,
-            selectedColor: colors.foreground.withValues(alpha: 0.65),
+            backgroundColor: colors.background,
+            selectedColor: colors.background,
             labelStyle: TextStyle(
-              color: selected
-                  ? Colors.white
-                  : colors.foreground.withValues(alpha: 0.78),
+              color: colors.primary,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
               side: BorderSide(
-                color: selected
-                    ? Colors.transparent
-                    : colors.foreground.withValues(alpha: 0.1),
+                color: selected ? Colors.transparent : colors.mutedForeground,
               ),
             ),
           );

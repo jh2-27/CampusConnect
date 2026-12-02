@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'package:group_project_repo/core/constants/event_constants.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
+
 import '../../models/event_model.dart';
 
 class EventCard extends StatelessWidget {

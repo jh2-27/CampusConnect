@@ -3,6 +3,7 @@ import 'package:group_project_repo/features/auth/ui/screens/onboarding_screen.da
 import 'package:group_project_repo/features/home/ui/screens/home_screen.dart';
 import 'package:group_project_repo/features/home/ui/controller/home_controller.dart';
 import 'package:group_project_repo/features/events/ui/screens/events_screen.dart';
+import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/facilities/ui/screens/facilities_tab_screen.dart';
 import 'package:group_project_repo/features/friends/ui/screens/friends_tab_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,8 +15,25 @@ import 'package:group_project_repo/features/events/ui/controller/events_controll
 
 class CampusConnectApp extends StatelessWidget {
   final AuthService authService;
+  final EventService eventService;
 
-  const CampusConnectApp({super.key, required this.authService});
+  const CampusConnectApp({
+    super.key,
+    required this.authService,
+    required this.eventService,
+  });
+
+  Widget _buildHome(AuthSession session) {
+    return HomeScreen(
+      key: ValueKey(session.uid),
+      controller: HomeController(
+        authService: authService,
+        eventService: eventService,
+        userId: session.uid!,
+      ),
+      profileImageUrl: session.profile?.photoUrl,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,21 +46,27 @@ class CampusConnectApp extends StatelessWidget {
       routes: {
         AppRoutes.login: (_) => LoginScreen(authService: authService),
         AppRoutes.home: (_) =>
-            HomeScreen(controller: HomeController(authService: authService)),
-        AppRoutes.events: (_) => 
-            EventsScreen(controller: EventsController(authService: authService)),
+            _AuthGate(authService: authService, builder: _buildHome),
+        AppRoutes.events: (_) => _AuthGate(
+          authService: authService,
+          builder: (session) => EventsScreen(
+            controller: EventsController(authService: authService),
+            profileImageUrl: session.profile?.photoUrl,
+          ),
+        ),
         AppRoutes.facilities: (_) => const FacilitiesTabScreen(),
         AppRoutes.friends: (_) => const FriendsTabScreen(),
       },
-      home: _AuthGate(authService: authService),
+      home: _AuthGate(authService: authService, builder: _buildHome),
     );
   }
 }
 
 class _AuthGate extends StatelessWidget {
   final AuthService authService;
+  final Widget Function(AuthSession) builder;
 
-  const _AuthGate({required this.authService});
+  const _AuthGate({required this.authService, required this.builder});
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +115,7 @@ class _AuthGate extends StatelessWidget {
           );
         }
 
-        return HomeScreen(controller: HomeController(authService: authService));
+        return builder(session);
       },
     );
   }

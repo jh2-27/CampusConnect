@@ -33,22 +33,32 @@ class EventRepository {
     return docRef.id;
   }
 
- Stream<List<EventModel>> watchOpenEvents() {
-    return _eventsRef
-        .where('status', isEqualTo: EventStatus.open.value)
-        .orderBy('startAt')
-        .snapshots()
-        .map((snapshot) {
-          return snapshot.docs.map((doc) {
-            final rawData = doc.data();
-            if (rawData is! Map<String, dynamic>) {
-              throw FormatException(
-                'Expected Map<String, dynamic> for event "${doc.id}", got ${rawData.runtimeType}',
-              );
-            }
-            return EventModel.fromMap(rawData, doc.id);
-          }).toList();
-        });
+  Stream<List<EventModel>> watchOpenEvents() {
+    return _watchEvents(
+      _eventsRef
+          .where('status', isEqualTo: EventStatus.open.value)
+          .orderBy('startAt'),
+    );
+  }
+
+  Stream<List<EventModel>> watchEventsByOrganizer(String organizerId) {
+    return _watchEvents(
+      _eventsRef.where('organizerId', isEqualTo: organizerId),
+    );
+  }
+
+  Stream<List<EventModel>> _watchEvents(Query query) {
+    return query.snapshots().map((snapshot) {
+      return snapshot.docs.map((doc) {
+        final rawData = doc.data();
+        if (rawData is! Map<String, dynamic>) {
+          throw FormatException(
+            'Expected Map<String, dynamic> for event "${doc.id}", got ${rawData.runtimeType}',
+          );
+        }
+        return EventModel.fromMap(rawData, doc.id);
+      }).toList();
+    });
   }
 
   Future<void> joinEvent({

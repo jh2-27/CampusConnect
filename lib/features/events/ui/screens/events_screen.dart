@@ -18,8 +18,9 @@ import 'package:group_project_repo/features/events/ui/controller/events_controll
 
 class EventsScreen extends StatefulWidget {
   final EventsController controller;
+  final String? profileImageUrl;
 
-  const EventsScreen({super.key, required this.controller});
+  const EventsScreen({super.key, required this.controller, this.profileImageUrl});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -82,6 +83,7 @@ class _EventsScreenState extends State<EventsScreen> {
       body: CustomScrollView(
         slivers: [
           CampusAppBar(
+            profileImageUrl: widget.profileImageUrl,
             onProfilePressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) =>

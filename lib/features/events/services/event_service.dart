@@ -16,6 +16,14 @@ class EventService {
     return _eventRepository.watchOpenEvents();
   }
 
+  Stream<List<EventModel>> watchEventsByOrganizer(String organizerId) {
+    return _eventRepository.watchEventsByOrganizer(organizerId);
+  }
+
+  Future<String?> getEventLocation(String facilityId) async {
+    return (await _facilityRepository.getFacilityById(facilityId))?.name;
+  }
+
   Future<String> createEvent({
     required String title,
     required String description,
