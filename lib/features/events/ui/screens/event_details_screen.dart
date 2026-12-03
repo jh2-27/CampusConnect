@@ -1,4 +1,11 @@
 import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
+
+import '../../../../core/routing/signed_in_scope.dart';
+import '../../../notifications/models/inbox_item.dart';
+import '../widgets/edit_event_sheet.dart';
+import '../widgets/invite_friends_sheet.dart';
+import '../widgets/meetup_connections.dart';
+
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/facilities/ui/widgets/facility_image.dart';
@@ -16,13 +23,17 @@ import '../widgets/event_card.dart';
 class EventDetailsScreen extends StatefulWidget {
   const EventDetailsScreen({
     super.key,
-    required this.event,
+    this.event,
+    this.eventId,
+    this.invitation,
     required this.eventService,
     required this.authService,
     this.facility,
   });
 
-  final EventModel event;
+  final EventModel? event;
+  final String? eventId;
+  final InboxItem? invitation;
   final EventService eventService;
   final AuthService authService;
   final FacilityModel? facility;
@@ -35,13 +46,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   late final _controller = EventDetailsController(
     widget.eventService,
     widget.authService,
-    widget.event.eventId,
+    widget.event?.eventId ?? widget.eventId!,
   );
   late final _events = _controller.watchEvent();
   bool _saving = false;
-  late final Future<FacilityModel?>? _facility = widget.facility == null
-      ? widget.eventService.getEventFacility(widget.event.facilityId)
-      : null;
+  bool _declinedInvite = false;
+  final _facilities = <String, Future<FacilityModel?>>{};
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +72,12 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             return const Center(child: Text('Could not load the event.'));
           }
           final event = snapshot.data;
+          if (event == null &&
+              snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(
+              child: SizedBox(width: 140, child: ShadProgress()),
+            );
+          }
           if (event == null) {
             return const Center(
               child: Text('This event is no longer available.'),
@@ -70,9 +86,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           return _buildDetails(event);
         },
       ),
-      bottomNavigationBar: const CampusBottomNavBar(
-        selectedDestination: CampusDestination.events,
-      ),
+      bottomNavigationBar: const CampusBottomNavBar(),
     );
   }
 
@@ -86,9 +100,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         event.status == EventStatus.open &&
         event.participantCount < event.maxParticipants &&
         event.startAt.isAfter(DateTime.now());
+    final ended = !event.startAt
+        .add(Duration(minutes: event.eventDuration))
+        .isAfter(DateTime.now());
+    final signedIn = SignedInScope.maybeOf(context);
+    final facilityPreview = widget.facility?.facilityId == event.facilityId
+        ? widget.facility
+        : null;
     return FutureBuilder<FacilityModel?>(
-      future: _facility,
-      initialData: widget.facility,
+      future: facilityPreview != null
+          ? null
+          : _facilities.putIfAbsent(
+              event.facilityId,
+              () => widget.eventService.getEventFacility(event.facilityId),
+            ),
+      initialData: facilityPreview,
       builder: (context, snapshot) {
         final facility = snapshot.data;
         return ListView(
@@ -173,13 +199,31 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  OutlinedButton.icon(
-                    onPressed: _saving
-                        ? null
-                        : () => _reschedule(event.startAt),
-                    icon: const Icon(Icons.edit_calendar_outlined),
-                    label: const Text('Edit date and time'),
+                  ShadButton.outline(
+                    onPressed: !_saving && event.startAt.isAfter(DateTime.now())
+                        ? () => showShadSheet<void>(
+                            context: context,
+                            builder: (_) => EditEventSheet(
+                              event: event,
+                              onSave: (start, description) =>
+                                  _controller.edit(event, start, description),
+                            ),
+                          )
+                        : null,
+                    child: const Text('Edit details'),
                   ),
+                  if (signedIn != null &&
+                      event.status == EventStatus.open &&
+                      event.startAt.isAfter(DateTime.now()))
+                    ShadButton(
+                      onPressed: _saving
+                          ? null
+                          : () => showShadSheet<void>(
+                              context: context,
+                              builder: (_) => InviteFriendsSheet(event: event),
+                            ),
+                      child: const Text('Invite friends'),
+                    ),
                   TextButton(
                     onPressed: _saving ? null : _deleteEvent,
                     child: Text(
@@ -194,18 +238,47 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 Text('Participants', style: AppTheme.headingSmall(context)),
                 for (final id in event.participantIds) _participantRow(id),
               ],
-            ] else if (joined)
+            ] else if (joined && !ended)
               ShadButton.outline(
                 onPressed: _saving ? null : _leaveEvent,
                 child: const Text('Leave event'),
               )
-            else
+            else if (!joined)
               ShadButton(
                 onPressed: !_saving && canJoin
                     ? () => _runAction(_controller.join)
                     : null,
                 child: const Text('Join event'),
               ),
+            if (signedIn != null &&
+                !joined &&
+                !_declinedInvite &&
+                widget.invitation?.pendingInvite == true)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ShadButton.outline(
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final success = await _runAction(
+                            () => signedIn.invites.decline(
+                              event.eventId,
+                              signedIn.userId,
+                            ),
+                          );
+                          if (mounted && success) {
+                            setState(() => _declinedInvite = true);
+                          }
+                        },
+                  child: const Text('Decline invitation'),
+                ),
+              ),
+            if (_declinedInvite) const Text('Invitation declined.'),
+            if (signedIn != null &&
+                ended &&
+                (joined || isOrganizer) &&
+                event.status != EventStatus.cancelled)
+              MeetupConnections(event: event),
             if (_saving) const Center(child: CircularProgressIndicator()),
           ],
         );
@@ -248,30 +321,6 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
           ),
         );
       },
-    );
-  }
-
-  Future<void> _reschedule(DateTime current) async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final local = current.toLocal();
-    final initialDate = local.isBefore(today) ? today : local;
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: today,
-      lastDate: DateTime(initialDate.year + 5, 12, 31),
-    );
-    if (!mounted || date == null) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(local),
-    );
-    if (!mounted || time == null) return;
-    await _runAction(
-      () => _controller.reschedule(
-        DateTime(date.year, date.month, date.day, time.hour, time.minute),
-      ),
     );
   }
 

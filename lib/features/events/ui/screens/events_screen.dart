@@ -6,8 +6,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/constants/event_constants.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
-import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
-import 'package:group_project_repo/features/profile/ui/screens/profile_screen.dart';
 
 import '../../models/event_model.dart';
 import '../widgets/event_card.dart';
@@ -20,13 +18,8 @@ import 'package:group_project_repo/features/events/ui/controller/events_controll
 
 class EventsScreen extends StatefulWidget {
   final EventsController controller;
-  final String? profileImageUrl;
 
-  const EventsScreen({
-    super.key,
-    required this.controller,
-    this.profileImageUrl,
-  });
+  const EventsScreen({super.key, required this.controller});
 
   @override
   State<EventsScreen> createState() => _EventsScreenState();
@@ -84,15 +77,7 @@ class _EventsScreenState extends State<EventsScreen> {
       backgroundColor: colors.background,
       body: CustomScrollView(
         slivers: [
-          CampusAppBar(
-            profileImageUrl: widget.profileImageUrl,
-            onProfilePressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    ProfileScreen(authService: widget.controller.authService),
-              ),
-            ),
-          ),
+          const CampusAppBar(),
           SliverToBoxAdapter(child: _buildIntro(context)),
           SliverToBoxAdapter(child: _buildSearchSection(context)),
           SliverToBoxAdapter(child: _buildCategoryFilters(context)),
@@ -102,9 +87,6 @@ class _EventsScreenState extends State<EventsScreen> {
             builder: _buildResults,
           ),
         ],
-      ),
-      bottomNavigationBar: const CampusBottomNavBar(
-        selectedDestination: CampusDestination.events,
       ),
     );
   }

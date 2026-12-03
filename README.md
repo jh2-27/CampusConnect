@@ -159,6 +159,21 @@ Notes:
 - Avoid storing passwords or other authentication secrets in Firestore.
 - Consider a participant subcollection if the simple `participantIds` approach becomes too limiting.
 
+## Friends and event notifications
+
+The Friends tab supports exact username lookup, requests, and friendship management. Organizers can invite friends from Event Details. The in-app bell shows invites and date, time, or description changes for events the student joined. After a meetup, students can opt into being discoverable to other people from that meetup.
+
+The app publishes the limited student profile when an existing account next signs in. If two legacy accounts have the same normalized username, the first reservation is retained and the other account can choose a new username from Friends.
+
+Run the Dart and Firestore checks locally:
+
+```shell
+flutter test --no-pub
+firebase emulators:exec --only auth,firestore --project demo-campusconnect "node --test test/firestore_social_rules.cjs"
+```
+
+Review the checked-in Firestore rules and indexes against the target project's deployed configuration before release. The new rules keep per-user schedules private. Rescheduling checks the organizer's schedule, and joined attendees receive the updated time. Joining an event still checks the attendee's own schedule.
+
 ## Firebase Setup (Planned)
 
 **Prerequisites:** Flutter SDK, Android SDK/emulator or Android device, Google account, and Firebase CLI.

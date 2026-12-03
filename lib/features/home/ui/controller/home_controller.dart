@@ -16,5 +16,8 @@ class HomeController {
   Stream<List<EventModel>> watchMyEvents() =>
       eventService.watchEventsByOrganizer(userId);
 
+  Stream<List<EventModel>> watchJoinedEvents() =>
+      eventService.watchEventsJoinedBy(userId);
+
   Future<void> signOut() => authService.signOut();
 }

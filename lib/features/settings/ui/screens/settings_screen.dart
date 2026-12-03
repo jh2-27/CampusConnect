@@ -1,8 +1,8 @@
 import 'package:group_project_repo/core/theme/app_theme.dart';
-import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
 import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/features/settings/ui/controller/theme_controller.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.themeController});
@@ -17,6 +17,20 @@ class SettingsScreen extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Could not save the theme. Try again.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _setNavigationLabels(BuildContext context, bool show) async {
+    try {
+      await themeController.setShowNavigationLabels(show);
+    } on Exception {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save the navigation setting. Try again.'),
+          ),
         );
       }
     }
@@ -58,11 +72,17 @@ class SettingsScreen extends StatelessWidget {
                 ],
               ),
             ),
+            const SizedBox(height: 20),
+            Text('Navigation', style: AppTheme.headingSmall(context)),
+            const SizedBox(height: 8),
+            ShadSwitch(
+              value: themeController.showNavigationLabels,
+              enabled: !themeController.isSaving,
+              label: const Text('Show navigation labels'),
+              onChanged: (show) => _setNavigationLabels(context, show),
+            ),
           ],
         ),
-      ),
-      bottomNavigationBar: const CampusBottomNavBar(
-        selectedDestination: CampusDestination.settings,
       ),
     );
   }

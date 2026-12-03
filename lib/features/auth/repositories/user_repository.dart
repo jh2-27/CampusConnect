@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart';
 
+import '../../friends/models/student_profile.dart';
+
 class UserRepository {
   final FirebaseFirestore _firestore;
 
@@ -25,7 +27,77 @@ class UserRepository {
       throw ArgumentError('user.userId cannot be empty');
     }
 
-    await _usersRef.doc(userId).set(user.toMap(), SetOptions(merge: true));
+    await _saveStudent(user, replaceAccount: true);
+  }
+
+  Future<void> publishStudent(UserModel user, {String? username}) =>
+      _saveStudent(user, username: username);
+
+  Future<void> _saveStudent(
+    UserModel user, {
+    String? username,
+    bool replaceAccount = false,
+  }) async {
+    final displayUsername = (username ?? user.username).trim().replaceFirst(
+      RegExp(r'^@'),
+      '',
+    );
+    if (!StudentProfile.isValidUsername(username ?? user.username)) {
+      throw StateError('Choose a valid username of up to 80 characters.');
+    }
+    final key = StudentProfile.normalizeUsername(username ?? user.username);
+    final profile = _firestore.collection('student_profiles').doc(user.userId);
+    final names = _firestore.collection('usernames');
+    final reservation = names.doc(key);
+    await _firestore.runTransaction((transaction) async {
+      final existing = (await transaction.get(reservation)).data();
+      final previous = (await transaction.get(profile)).data();
+      if (existing != null && existing['userId'] != user.userId) {
+        throw StateError('That username is already taken. Choose another.');
+      }
+      final previousKey = previous?['usernameKey'] as String?;
+      if (previousKey != null && previousKey != key) {
+        transaction.delete(names.doc(previousKey));
+      }
+      if (replaceAccount) {
+        transaction.set(_usersRef.doc(user.userId), {
+          ...user.toMap(),
+          'username': displayUsername,
+        }, SetOptions(merge: true));
+      } else if (displayUsername != user.username) {
+        transaction.update(_usersRef.doc(user.userId), {
+          'username': displayUsername,
+        });
+      }
+      if (existing == null) {
+        transaction.set(reservation, {'userId': user.userId});
+      }
+      if (previousKey != key ||
+          previous?['username'] != displayUsername ||
+          previous?['displayName'] != user.displayName ||
+          previous?['photoUrl'] != user.photoUrl) {
+        transaction.set(profile, {
+          'username': displayUsername,
+          'usernameKey': key,
+          'displayName': user.displayName,
+          'photoUrl': user.photoUrl,
+        });
+      }
+    });
+  }
+
+  Future<StudentProfile?> findStudentByUsername(String username) async {
+    if (!StudentProfile.isValidUsername(username)) return null;
+    final key = StudentProfile.normalizeUsername(username);
+    final reservation = await _firestore.collection('usernames').doc(key).get();
+    final uid = reservation.data()?['userId'] as String?;
+    return uid == null ? null : getStudent(uid);
+  }
+
+  Future<StudentProfile?> getStudent(String uid) async {
+    final data =
+        (await _firestore.collection('student_profiles').doc(uid).get()).data();
+    return data == null ? null : StudentProfile.fromMap(uid, data);
   }
 
   Future<UserModel?> getUserById(String userId) async {

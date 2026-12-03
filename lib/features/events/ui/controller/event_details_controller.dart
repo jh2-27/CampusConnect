@@ -27,8 +27,14 @@ class EventDetailsController {
 
   Future<void> leave() => _eventService.leaveEvent(eventId, _signedInUser);
 
-  Future<void> reschedule(DateTime start) =>
-      _eventService.rescheduleEvent(eventId, _signedInUser, start);
+  Future<void> edit(EventModel original, DateTime start, String description) =>
+      _eventService.updateEventDetails(
+        eventId,
+        _signedInUser,
+        start: start,
+        description: description,
+        original: original,
+      );
 
   Future<void> removeParticipant(String id) =>
       _eventService.removeParticipant(eventId, _signedInUser, id);

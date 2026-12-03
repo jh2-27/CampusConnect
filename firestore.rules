@@ -1,0 +1,271 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function owner(uid) { return signedIn() && me() == uid; }
+    function eventPath(id) { return /databases/$(database)/documents/events/$(id); }
+    function userPath(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function profilePath(uid) { return /databases/$(database)/documents/student_profiles/$(uid); }
+    function usernamePath(key) { return /databases/$(database)/documents/usernames/$(key); }
+    function requestPath(id) { return /databases/$(database)/documents/friend_requests/$(id); }
+    function friendshipPath(id) { return /databases/$(database)/documents/friendships/$(id); }
+    function participantPath(eventId, uid) {
+      let id = eventId + '_' + uid;
+      return /databases/$(database)/documents/event_participants/$(id);
+    }
+    function schedulePath(uid) { return /databases/$(database)/documents/event_schedules/$(uid); }
+    function pair(a, b) { return a < b ? a + '~' + b : b + '~' + a; }
+    function participants(event) { return event.get('participantIds', []); }
+    function hostedByMe(event) { return event.organizerId == me(); }
+    function editable(event) {
+      return event.status in ['open', 'full'] && event.startAt > request.time;
+    }
+
+    match /users/{uid} {
+      allow read: if owner(uid);
+      allow create: if owner(uid) && request.resource.data.userId == uid;
+      allow update: if owner(uid) && request.resource.data.userId == uid &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'userId', 'displayName', 'username', 'photoUrl', 'email', 'bio',
+          'programName', 'socials', 'createdAt'
+        ]);
+    }
+
+    match /student_profiles/{uid} {
+      allow get: if signedIn();
+      allow create, update: if owner(uid) && validProfile(uid, request.resource.data);
+    }
+
+    function validProfile(uid, data) {
+      let account = getAfter(userPath(uid)).data;
+      return data.keys().hasOnly(['displayName', 'username', 'usernameKey', 'photoUrl']) &&
+        data.username is string && data.usernameKey == data.username.lower() &&
+        data.usernameKey.size() > 0 && data.usernameKey.size() <= 80 &&
+        data.username == account.username && data.displayName == account.displayName &&
+        data.photoUrl == account.get('photoUrl', null) &&
+        getAfter(usernamePath(data.usernameKey)).data.userId == uid;
+    }
+
+    match /usernames/{key} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['userId']) &&
+        request.resource.data.userId == me() && getAfter(profilePath(me())).data.usernameKey == key;
+      allow delete: if signedIn() && resource.data.userId == me() &&
+        getAfter(profilePath(me())).data.usernameKey != key;
+    }
+
+    match /friend_requests/{id} {
+      allow get: if signedIn() && (me() in id.split('~') || requestParty(resource.data));
+      allow list: if signedIn() && resource.data.receiverId == me();
+      allow list: if signedIn() && resource.data.senderId == me();
+      allow create: if signedIn() && pendingRequest(id);
+      allow update: if signedIn() && (respondToRequest(id) ||
+        (resource.data.status != 'pending' && pendingRequest(id)));
+    }
+
+    function requestParty(data) { return me() in [data.senderId, data.receiverId]; }
+
+    function pendingRequest(id) {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['requestId', 'senderId', 'receiverId', 'status', 'createdAt']) &&
+        data.requestId == id && data.senderId == me() &&
+        data.receiverId is string && data.receiverId != me() &&
+        id == pair(me(), data.receiverId) && data.status == 'pending' &&
+        data.createdAt == request.time &&
+        exists(profilePath(me())) && exists(profilePath(data.receiverId)) &&
+        !exists(friendshipPath(id));
+    }
+
+    function respondToRequest(id) {
+      let previous = resource.data;
+      let data = request.resource.data;
+      let connection = pair(previous.senderId, previous.receiverId);
+      return previous.status == 'pending' &&
+        data.diff(previous).affectedKeys().hasOnly(['status']) &&
+        ((data.status == 'withdrawn' && previous.senderId == me()) ||
+         (data.status == 'declined' && previous.receiverId == me()) ||
+         (data.status == 'accepted' && previous.receiverId == me() &&
+           getAfter(friendshipPath(connection)).data.requestId == id));
+    }
+
+    match /friendships/{id} {
+      allow get: if signedIn() && (me() in id.split('~') || me() in resource.data.userIds);
+      allow list: if signedIn() && me() in resource.data.userIds;
+      allow create: if signedIn() && acceptedRequest(id);
+      allow delete: if signedIn() && me() in resource.data.userIds;
+    }
+
+    function acceptedRequest(id) {
+      let data = request.resource.data;
+      let before = get(requestPath(data.requestId)).data;
+      let after = getAfter(requestPath(data.requestId)).data;
+      return data.keys().hasOnly(['friendshipId', 'requestId', 'userIds', 'createdAt']) &&
+        data.friendshipId == id && data.createdAt == request.time &&
+        before.receiverId == me() && before.status == 'pending' && after.status == 'accepted' &&
+        id == pair(before.senderId, before.receiverId) &&
+        data.userIds.size() == 2 && data.userIds.hasAll([before.senderId, before.receiverId]);
+    }
+
+    match /facilities/{id} {
+      allow read: if signedIn();
+    }
+
+    match /events/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn() && hostedByMe(request.resource.data) &&
+        request.resource.data.eventId == id && request.resource.data.status == 'open' &&
+        request.resource.data.startAt > request.time &&
+        request.resource.data.maxParticipants is int && request.resource.data.maxParticipants > 0 &&
+        request.resource.data.eventDuration is int && request.resource.data.eventDuration > 0 &&
+        participants(request.resource.data).size() == 0 &&
+        request.resource.data.get('revision', 0) == 0;
+      allow update: if signedIn() && (validEventEdit() || validMembershipChange(id));
+      allow delete: if signedIn() && hostedByMe(resource.data);
+    }
+
+    function validEventEdit() {
+      let old = resource.data;
+      let data = request.resource.data;
+      return hostedByMe(old) && editable(old) && data.startAt > request.time &&
+        data.description is string && data.revision == old.get('revision', 0) + 1 &&
+        data.diff(old).affectedKeys().hasOnly(['startAt', 'description', 'revision']) &&
+        (data.startAt != old.startAt || data.description != old.get('description', ''));
+    }
+
+    function validMembershipChange(id) {
+      let old = resource.data;
+      let data = request.resource.data;
+      let before = participants(old);
+      let after = participants(data);
+      return old.status in ['open', 'full'] &&
+        (data.status == (after.size() >= old.maxParticipants ? 'full' : 'open')) &&
+        data.diff(old).affectedKeys().hasOnly(['participantIds', 'status']) &&
+        (validJoin(id, old, before, after) || validLeave(id, old, before, after));
+    }
+
+    function validJoin(id, old, before, after) {
+      return old.status == 'open' && old.startAt > request.time && !hostedByMe(old) &&
+        !(me() in before) && after == before.concat([me()]) && after.size() <= old.maxParticipants &&
+        existsAfter(participantPath(id, me())) &&
+        id in getAfter(schedulePath(me())).data.eventIds;
+    }
+
+    function validLeave(id, old, before, after) {
+      let removed = before.removeAll(after);
+      return removed.size() == 1 && after == before.removeAll(removed) &&
+        (removed[0] == me() || hostedByMe(old)) &&
+        !existsAfter(participantPath(id, removed[0])) &&
+        !(id in getAfter(schedulePath(removed[0])).data.eventIds);
+    }
+
+    match /event_participants/{id} {
+      allow read: if signedIn() &&
+        (resource.data.userId == me() || hostedByMe(get(eventPath(resource.data.eventId)).data));
+      allow create: if signedIn() &&
+        request.resource.data.userId == me() && id == request.resource.data.eventId + '_' + me() &&
+        me() in participants(getAfter(eventPath(request.resource.data.eventId)).data);
+      allow delete: if signedIn() &&
+        (resource.data.userId == me() || hostedByMe(get(eventPath(resource.data.eventId)).data)) &&
+        (!existsAfter(eventPath(resource.data.eventId)) ||
+          !(resource.data.userId in participants(getAfter(eventPath(resource.data.eventId)).data)));
+    }
+
+    match /event_schedules/{uid} {
+      allow get: if owner(uid);
+      allow create, update: if signedIn() && validScheduleChange(uid);
+    }
+
+    function validScheduleChange(uid) {
+      let data = request.resource.data;
+      let past = resource == null ? [] : resource.data.eventIds;
+      let id = data.updatedEventId;
+      let before = get(eventPath(id)).data;
+      return data.keys().hasOnly(['eventIds', 'updatedEventId']) &&
+        ((owner(uid) && data.eventIds.toSet() == past.toSet().union([id].toSet()) &&
+          uid in participants(getAfter(eventPath(id)).data)) ||
+         ((owner(uid) || hostedByMe(before)) && data.eventIds == past.removeAll([id]) &&
+          (!existsAfter(eventPath(id)) || !(uid in participants(getAfter(eventPath(id)).data)))));
+    }
+
+    match /event_invites/{id} {
+      allow get: if signedIn() &&
+        (id.split('~')[1] == me() || hostedByMe(get(eventPath(id.split('~')[0])).data) ||
+          resource.data.organizerId == me());
+      allow list: if signedIn() && resource.data.organizerId == me();
+      allow list: if signedIn() && resource.data.recipientId == me();
+      allow create: if signedIn() && validInvite(id);
+      allow update: if signedIn() && resource.data.recipientId == me() &&
+        (markRead() || validInviteResponse());
+    }
+
+    function validInvite(id) {
+      let data = request.resource.data;
+      let event = get(eventPath(data.eventId)).data;
+      let friend = get(friendshipPath(data.friendshipId)).data;
+      return data.keys().hasOnly([
+          'eventId', 'eventTitle', 'organizerId', 'recipientId', 'friendshipId',
+          'status', 'createdAt', 'readAt'
+        ]) &&
+        id == data.eventId + '~' + data.recipientId &&
+        data.organizerId == me() && hostedByMe(event) && editable(event) &&
+        event.status == 'open' && event.title == data.eventTitle &&
+        data.recipientId != me() && !(data.recipientId in participants(event)) &&
+        friend.userIds.size() == 2 && friend.userIds.hasAll([me(), data.recipientId]) &&
+        data.status == 'pending' && data.createdAt == request.time && data.readAt == null;
+    }
+
+    function validInviteResponse() {
+      let data = request.resource.data;
+      return resource.data.status == 'pending' &&
+        data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        (data.status == 'declined' || (data.status == 'accepted' &&
+          me() in participants(getAfter(eventPath(data.eventId)).data)));
+    }
+
+    function markRead() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']) &&
+        request.resource.data.readAt == request.time;
+    }
+
+    match /event_notices/{id} {
+      allow read: if signedIn() && resource.data.recipientId == me();
+      allow create: if signedIn() && validNotice(id);
+      allow update: if signedIn() && resource.data.recipientId == me() && markRead();
+    }
+
+    function validNotice(id) {
+      let data = request.resource.data;
+      let before = get(eventPath(data.eventId)).data;
+      let after = getAfter(eventPath(data.eventId)).data;
+      let timeChanged = before.startAt != after.startAt;
+      return data.keys().hasOnly([
+        'eventId', 'eventTitle', 'organizerId', 'recipientId', 'revision',
+        'descriptionChanged', 'previousStart', 'newStart', 'createdAt', 'readAt'
+      ]) &&
+        id == data.eventId + '~' + string(data.revision) + '~' + data.recipientId &&
+        hostedByMe(before) && data.organizerId == me() && data.eventTitle == before.title &&
+        data.recipientId in participants(before) &&
+        data.revision == after.revision && after.revision == before.get('revision', 0) + 1 &&
+        data.descriptionChanged == (before.get('description', '') != after.description) &&
+        data.previousStart == (timeChanged ? before.startAt : null) &&
+        data.newStart == (timeChanged ? after.startAt : null) &&
+        data.readAt == null && data.createdAt == request.time;
+    }
+
+    match /meetup_connections/{eventId}/students/{uid} {
+      allow read: if signedIn() && completedMeetupMember(eventId);
+      allow create, update: if owner(uid) && completedMeetupMember(eventId) &&
+        request.resource.data.keys().hasOnly(['visible']) && request.resource.data.visible == true;
+      allow delete: if owner(uid);
+    }
+
+    function completedMeetupMember(id) {
+      let event = get(eventPath(id)).data;
+      return event.status != 'cancelled' &&
+        event.startAt + duration.value(event.eventDuration, 'm') <= request.time &&
+        (hostedByMe(event) || me() in participants(event));
+    }
+  }
+}

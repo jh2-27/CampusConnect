@@ -1,0 +1,301 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:group_project_repo/core/constants/event_constants.dart';
+import 'package:group_project_repo/core/routing/app_routes.dart';
+import 'package:group_project_repo/core/routing/signed_in_scope.dart';
+import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
+import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
+import 'package:group_project_repo/features/auth/models/user_model.dart';
+import 'package:group_project_repo/features/auth/services/auth_service.dart';
+import 'package:group_project_repo/features/events/models/event_model.dart';
+import 'package:group_project_repo/features/events/services/event_service.dart';
+import 'package:group_project_repo/features/facilities/models/facility_model.dart';
+import 'package:group_project_repo/features/friends/models/friend_requests_model.dart';
+import 'package:group_project_repo/features/friends/models/friendship_model.dart';
+import 'package:group_project_repo/features/friends/services/friend_service.dart';
+import 'package:group_project_repo/features/friends/ui/screens/friends_tab_screen.dart';
+import 'package:group_project_repo/features/notifications/models/inbox_item.dart';
+import 'package:group_project_repo/features/notifications/repositories/invite_repository.dart';
+import 'package:group_project_repo/features/notifications/repositories/notification_repository.dart';
+import 'package:group_project_repo/features/notifications/ui/notifications_screen.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shadcn_ui/shadcn_ui.dart';
+
+void main() {
+  testWidgets('the header centers the logo and shares the friend search', (
+    tester,
+  ) async {
+    await _mountNavigation(tester, ThemeMode.dark);
+
+    final menu = _label('Open account menu');
+    final addFriend = _label('Add friend');
+    expect(tester.getCenter(find.byType(SvgPicture)).dx, closeTo(180, 1));
+    expect(tester.getCenter(menu).dx, lessThan(180));
+    expect(tester.getCenter(addFriend).dx, greaterThan(180));
+
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(tester.getTopLeft(find.byType(ShadSheet)).dx, closeTo(0, 1));
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Settings page'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Home content'), findsOneWidget);
+
+    await tester.tap(menu);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile page'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(addFriend);
+    await tester.pumpAndSettle();
+    expect(find.text('@username'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Home content'), findsOneWidget);
+
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Find friends'));
+    await tester.pumpAndSettle();
+    expect(find.text('@username'), findsOneWidget);
+    expect(find.byType(ShadInputFormField), findsOneWidget);
+  });
+
+  testWidgets(
+    'the account sheet shows the student and pins sign out to the bottom',
+    (tester) async {
+      var signOuts = 0;
+      await _mountNavigation(
+        tester,
+        ThemeMode.light,
+        onSignOut: () async {
+          signOuts++;
+        },
+      );
+      await tester.tap(_label('Open account menu'));
+      await tester.pumpAndSettle();
+
+      final sheet = find.byType(ShadSheet);
+      final avatar = find.descendant(
+        of: sheet,
+        matching: find.byType(ShadAvatar),
+      );
+      final firstName = find.text('Student');
+      final username = find.text('@student');
+      final signOut = find.text('Sign out');
+      expect(avatar, findsOneWidget);
+      expect(find.text('Account'), findsNothing);
+      expect(find.text('Student Example'), findsNothing);
+      expect(
+        tester.getCenter(avatar).dx,
+        lessThan(tester.getCenter(firstName).dx),
+      );
+      expect(
+        tester.getCenter(username).dy,
+        greaterThan(tester.getCenter(firstName).dy),
+      );
+      expect(
+        tester.getBottomLeft(sheet).dy - tester.getBottomLeft(signOut).dy,
+        lessThan(64),
+      );
+
+      await tester.tap(signOut);
+      await tester.pumpAndSettle();
+      expect(signOuts, 1);
+      expect(sheet, findsNothing);
+    },
+  );
+
+  testWidgets(
+    'opening an invitation clears the tab badge and preserves the active tab',
+    (tester) async {
+      final notifications = await _mountNavigation(tester, ThemeMode.light);
+      notifications.unread.add(true);
+      await tester.pumpAndSettle();
+      expect(_label('Unread notifications'), findsOneWidget);
+
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+      expect(_selectedIndex(tester), CampusDestination.notifications.index);
+      expect(find.text('Open event'), findsOneWidget);
+
+      await tester.tap(find.text('Open event'));
+      await tester.pumpAndSettle();
+      expect(find.text('Badminton'), findsOneWidget);
+      expect(_selectedIndex(tester), CampusDestination.notifications.index);
+      expect(_label('Unread notifications'), findsNothing);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Open event'), findsOneWidget);
+      expect(_selectedIndex(tester), CampusDestination.notifications.index);
+    },
+  );
+}
+
+Finder _label(String label) => find.byWidgetPredicate(
+  (widget) => widget is Semantics && widget.properties.label == label,
+);
+
+int _selectedIndex(WidgetTester tester) =>
+    tester.widget<NavigationBar>(find.byType(NavigationBar)).selectedIndex;
+
+Future<_Notifications> _mountNavigation(
+  WidgetTester tester,
+  ThemeMode mode, {
+  Future<void> Function()? onSignOut,
+}) async {
+  tester.view.physicalSize = const Size(360, 720);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  final profile = UserModel(
+    userId: 'student',
+    displayName: 'Student Example',
+    username: 'student',
+    email: 'student@example.test',
+    programName: 'Development',
+  );
+  final notifications = _Notifications();
+  final scope = SignedInState('student', _Friends(), _Invites(), notifications);
+  final auth = _Auth();
+  final events = _Events();
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    scope.dispose();
+    await notifications.unread.close();
+  });
+  await tester.pumpWidget(
+    ShadApp(
+      theme: ShadThemeData(
+        brightness: Brightness.light,
+        colorScheme: const ShadZincColorScheme.light(),
+        textTheme: ShadTextTheme(family: 'Ahem'),
+      ),
+      darkTheme: ShadThemeData(
+        brightness: Brightness.dark,
+        colorScheme: const ShadZincColorScheme.dark(),
+        textTheme: ShadTextTheme(family: 'Ahem'),
+      ),
+      themeMode: mode,
+      builder: (context, child) => SignedInScope(
+        scope,
+        profile: profile,
+        onSignOut: onSignOut ?? () async {},
+        child: child!,
+      ),
+      routes: {
+        AppRoutes.profile: (_) => const Scaffold(body: Text('Profile page')),
+        AppRoutes.settings: (_) => const Scaffold(body: Text('Settings page')),
+      },
+      home: Scaffold(
+        bottomNavigationBar: const CampusBottomNavBar(),
+        body: ValueListenableBuilder(
+          valueListenable: scope.tab,
+          builder: (context, destination, _) => switch (destination) {
+            CampusDestination.friends => const FriendsTabScreen(),
+            CampusDestination.notifications => NotificationsScreen(
+              eventService: events,
+              authService: auth,
+            ),
+            _ => const CustomScrollView(
+              slivers: [
+                CampusAppBar(),
+                SliverToBoxAdapter(child: Text('Home content')),
+              ],
+            ),
+          },
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return notifications;
+}
+
+class _Friends implements FriendService {
+  @override
+  Stream<List<FriendRequestModel>> watchRequests(
+    String uid, {
+    required bool incoming,
+  }) => Stream.value(const []);
+
+  @override
+  Stream<List<FriendshipModel>> watchFriends(String uid) =>
+      Stream.value(const []);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Invites implements InviteRepository {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Notifications implements NotificationRepository {
+  final unread = StreamController<bool>.broadcast();
+
+  @override
+  Stream<bool> watchUnread(String uid) => unread.stream;
+
+  @override
+  Stream<List<InboxItem>> watchInbox(String uid, int limit) => Stream.value([
+    InboxItem('invitation', true, {
+      'eventId': 'badminton',
+      'eventTitle': 'Badminton',
+      'organizerId': 'organizer',
+      'status': 'pending',
+    }),
+  ]);
+
+  @override
+  Future<void> markRead(InboxItem item) async => unread.add(false);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Auth implements AuthService {
+  @override
+  String get currentUserId => 'student';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _Events implements EventService {
+  @override
+  Stream<EventModel?> watchEvent(String eventId) => Stream.value(
+    EventModel(
+      eventId: eventId,
+      title: 'Badminton',
+      description: 'Bring a racket',
+      organizerId: 'organizer',
+      facilityId: 'gym',
+      startAt: DateTime.now().add(const Duration(days: 1)),
+      eventType: EventType.sports,
+      maxParticipants: 4,
+      status: EventStatus.open,
+      eventDuration: 60,
+    ),
+  );
+
+  @override
+  Future<FacilityModel?> getEventFacility(String facilityId) async => null;
+
+  @override
+  Future<String?> getDisplayName(String userId) async => 'Organizer';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}

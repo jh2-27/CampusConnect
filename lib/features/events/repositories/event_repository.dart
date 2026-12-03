@@ -1,6 +1,10 @@
 import 'dart:developer' as developer;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../notifications/repositories/invite_repository.dart';
+import '../../notifications/repositories/notification_repository.dart';
+
 import 'package:group_project_repo/core/constants/event_constants.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/models/event_participant_model.dart';
@@ -55,6 +59,9 @@ class EventRepository {
     );
   }
 
+  Stream<List<EventModel>> watchEventsJoinedBy(String userId) =>
+      _watchEvents(_eventsRef.where('participantIds', arrayContains: userId));
+
   Stream<List<EventModel>> _watchEvents(Query query) {
     return query.snapshots().map((snapshot) {
       final events = <EventModel>[];
@@ -100,6 +107,14 @@ class EventRepository {
       }
       await _checkStartTime(transaction, userId, eventId, event.startAt);
 
+      final inviteRef = _firestore
+          .collection(NotificationRepository.invites)
+          .doc(InviteRepository.inviteId(eventId, userId));
+      final invite = (await transaction.get(inviteRef)).data();
+      if (invite?['status'] == 'pending') {
+        transaction.update(inviteRef, {'status': 'accepted'});
+      }
+
       final participants = [...event.participantIds, userId];
       transaction.update(ref, {
         'participantIds': participants,
@@ -108,6 +123,7 @@ class EventRepository {
       });
       transaction.set(_schedules.doc(userId), {
         'eventIds': FieldValue.arrayUnion([eventId]),
+        'updatedEventId': eventId,
       }, SetOptions(merge: true));
       transaction.set(
         _participantsRef.doc('${eventId}_$userId'),
@@ -122,25 +138,77 @@ class EventRepository {
         return data == null ? null : EventModel.fromMap(data, doc.id);
       });
 
-  Future<void> rescheduleEvent(
+  Future<void> updateEventDetails(
     String eventId,
-    String organizerId,
-    DateTime start,
-  ) {
+    String organizerId, {
+    required DateTime start,
+    required String description,
+    DateTime? originalStart,
+    String? originalDescription,
+  }) {
     final ref = _eventsRef.doc(eventId);
     return _firestore.runTransaction((transaction) async {
-      final event = await _readEvent(
-        transaction,
-        ref,
-        organizerId: organizerId,
-      );
-      if (!start.isAfter(DateTime.now())) {
-        throw StateError('Choose a date and time in the future.');
+      final stored = (await transaction.get(ref)).data();
+      if (stored == null) {
+        throw StateError('This event is no longer available.');
       }
-      for (final userId in event.participantIds) {
-        await _checkStartTime(transaction, userId, eventId, start);
+      final event = EventModel.fromMap(stored, ref.id);
+      if (event.organizerId != organizerId) {
+        throw StateError('Only the organizer can manage this event.');
       }
-      transaction.update(ref, {'startAt': Timestamp.fromDate(start)});
+      if ((originalStart != null &&
+              !originalStart.isAtSameMomentAs(event.startAt)) ||
+          (originalDescription != null &&
+              originalDescription != event.description)) {
+        throw StateError(
+          'This event changed. Reopen the editor and try again.',
+        );
+      }
+      if (event.status == EventStatus.cancelled ||
+          !event.startAt.isAfter(DateTime.now())) {
+        throw StateError('This event can no longer be edited.');
+      }
+      final cleanDescription = description.trim();
+      final descriptionChanged = cleanDescription != event.description;
+      final timeChanged = !start.isAtSameMomentAs(event.startAt);
+      if (!descriptionChanged && !timeChanged) return;
+      if (timeChanged) {
+        if (!start.isAfter(DateTime.now())) {
+          throw StateError('Choose a date and time in the future.');
+        }
+        await _checkStartTime(transaction, organizerId, eventId, start);
+      }
+      if (event.participantCount > 499) {
+        throw StateError(
+          'This event has too many attendees to notify in one update.',
+        );
+      }
+      final revision = (stored['revision'] as int? ?? 0) + 1;
+      final nextStart = Timestamp.fromDate(start);
+      transaction.update(ref, {
+        'startAt': nextStart,
+        'description': cleanDescription,
+        'revision': revision,
+      });
+      for (final recipient in event.participantIds) {
+        final notice = _firestore
+            .collection(NotificationRepository.notices)
+            .doc('$eventId~$revision~$recipient');
+        transaction.set(notice, {
+          'eventId': eventId,
+          'eventTitle': event.title,
+          'organizerId': organizerId,
+          'recipientId': recipient,
+          'revision': revision,
+          'descriptionChanged': descriptionChanged,
+          'previousStart': timeChanged
+              ? Timestamp.fromDate(event.startAt)
+              : null,
+          'newStart': timeChanged ? nextStart : null,
+          'createdAt': FieldValue.serverTimestamp(),
+          'readAt': null,
+        });
+      }
     });
   }
 
@@ -198,6 +266,7 @@ class EventRepository {
   ) {
     transaction.set(_schedules.doc(userId), {
       'eventIds': FieldValue.arrayRemove([eventId]),
+      'updatedEventId': eventId,
     }, SetOptions(merge: true));
     transaction.delete(_participantsRef.doc('${eventId}_$userId'));
   }

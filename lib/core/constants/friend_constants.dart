@@ -1,7 +1,8 @@
 enum FriendshipStatus {
   pending('pending'),
   accepted('accepted'),
-  declined('declined');
+  declined('declined'),
+  withdrawn('withdrawn');
 
   final String value;
   const FriendshipStatus(this.value);

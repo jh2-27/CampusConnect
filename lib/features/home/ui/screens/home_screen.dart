@@ -1,5 +1,4 @@
 import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
-import 'package:group_project_repo/core/routing/app_routes.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
@@ -7,15 +6,13 @@ import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/ui/screens/event_details_screen.dart';
 import 'package:group_project_repo/features/events/ui/widgets/event_card.dart';
 import 'package:group_project_repo/features/home/ui/controller/home_controller.dart';
-import 'package:group_project_repo/features/profile/ui/screens/profile_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 class HomeScreen extends StatefulWidget {
   final HomeController controller;
-  final String? profileImageUrl;
 
-  const HomeScreen({super.key, required this.controller, this.profileImageUrl});
+  const HomeScreen({super.key, required this.controller});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -26,11 +23,16 @@ class _HomeScreenState extends State<HomeScreen> {
   late Stream<List<EventModel>> _events;
   final _locations = <String, Future<String?>>{};
   bool _showAll = false;
+  bool _joined = false;
+
+  Stream<List<EventModel>> _watchEvents() => _joined
+      ? widget.controller.watchJoinedEvents()
+      : widget.controller.watchMyEvents();
 
   @override
   void initState() {
     super.initState();
-    _events = widget.controller.watchMyEvents();
+    _events = _watchEvents();
   }
 
   @override
@@ -40,7 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
         oldWidget.controller.eventService != widget.controller.eventService) {
       _locations.clear();
       _showAll = false;
-      _events = widget.controller.watchMyEvents();
+      _events = _watchEvents();
     }
   }
 
@@ -52,20 +54,21 @@ class _HomeScreenState extends State<HomeScreen> {
       floatingActionButton: const CreateEventButton(),
       body: CustomScrollView(
         slivers: [
-          CampusAppBar(
-            profileImageUrl: widget.profileImageUrl,
-            onProfilePressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) =>
-                    ProfileScreen(authService: widget.controller.authService),
-              ),
-            ),
-          ),
+          const CampusAppBar(),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
             sliver: SliverList.list(
               children: [
                 Text('My Events', style: AppTheme.headingLarge(context)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _eventFilter(false, 'Organized'),
+                    _eventFilter(true, 'Joined'),
+                  ],
+                ),
                 const SizedBox(height: 12),
                 StreamBuilder<List<EventModel>>(
                   key: ObjectKey(_events),
@@ -78,8 +81,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: ShadButton(
-                    onPressed: () =>
-                        Navigator.of(context).pushNamed(AppRoutes.events),
+                    onPressed: () => CampusBottomNavBar.select(
+                      context,
+                      CampusDestination.events,
+                    ),
                     child: const Text('Explore Events'),
                   ),
                 ),
@@ -88,7 +93,18 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: const CampusBottomNavBar(),
+    );
+  }
+
+  Widget _eventFilter(bool joined, String label) {
+    if (_joined == joined) return ShadButton.secondary(child: Text(label));
+    return ShadButton.outline(
+      onPressed: () => setState(() {
+        _joined = joined;
+        _showAll = false;
+        _events = _watchEvents();
+      }),
+      child: Text(label),
     );
   }
 
@@ -103,7 +119,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const Text('Couldn’t load your events.'),
           TextButton(
             onPressed: () => setState(() {
-              _events = widget.controller.watchMyEvents();
+              _events = _watchEvents();
             }),
             child: const Text('Try again'),
           ),

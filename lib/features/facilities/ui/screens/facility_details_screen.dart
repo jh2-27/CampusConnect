@@ -57,9 +57,7 @@ class FacilityDetailsScreen extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: const CampusBottomNavBar(
-        selectedDestination: CampusDestination.facilities,
-      ),
+      bottomNavigationBar: const CampusBottomNavBar(),
     );
   }
 }

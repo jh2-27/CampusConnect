@@ -1,92 +1,46 @@
-import 'package:group_project_repo/core/constants/friend_constants.dart';
-import 'package:group_project_repo/features/friends/models/friend_requests_model.dart';
-import 'package:group_project_repo/features/friends/models/friendship_model.dart';
-import 'package:group_project_repo/features/friends/repositories/friend_repository.dart';
+import '../../auth/models/user_model.dart';
+import '../../auth/repositories/user_repository.dart';
+import '../models/friend_requests_model.dart';
+import '../models/friendship_model.dart';
+import '../models/student_profile.dart';
+import '../repositories/friend_repository.dart';
 
 class FriendService {
-  final FriendRepository _friendRepository;
+  FriendService(this._friends, this._users);
 
-  FriendService({required this._friendRepository});
+  final FriendRepository _friends;
+  final UserRepository _users;
 
-  Stream<List<FriendRequestModel>> watchIncomingRequests(String userId) {
-    final cleanUserId = userId.trim();
-    if (cleanUserId.isEmpty) {
-      throw ArgumentError('userId cannot be empty');
-    }
-    return _friendRepository.watchIncomingRequests(cleanUserId);
-  }
+  Stream<List<FriendRequestModel>> watchRequests(
+    String uid, {
+    required bool incoming,
+  }) => _friends.watchRequests(uid, incoming: incoming);
 
-  Future<List<FriendshipModel>> getFriendshipsForUser(String userId) {
-    final cleanUserId = userId.trim();
-    if (cleanUserId.isEmpty) {
-      throw ArgumentError('userId cannot be empty');
-    }
-    return _friendRepository.getFriendshipsForUser(cleanUserId);
-  }
+  Stream<List<FriendshipModel>> watchFriends(String uid) =>
+      _friends.watchFriends(uid);
 
-  Future<String> sendFriendRequest({
-    required String senderId,
-    required String receiverId,
-  }) async {
-    final cleanSenderId = senderId.trim();
-    final cleanReceiverId = receiverId.trim();
+  Future<StudentProfile?> findByUsername(String username) =>
+      _users.findStudentByUsername(username);
 
-    if (cleanSenderId.isEmpty) {
-      throw ArgumentError('senderId cannot be empty');
-    }
-    if (cleanReceiverId.isEmpty) {
-      throw ArgumentError('receiverId cannot be empty');
-    }
-    if (cleanSenderId == cleanReceiverId) {
-      throw ArgumentError('Cannot send a friend request to yourself');
-    }
+  Future<StudentProfile?> getStudent(String uid) => _users.getStudent(uid);
 
-    final request = FriendRequestModel(
-      requestId: '',
-      senderId: cleanSenderId,
-      receiverId: cleanReceiverId,
-      status: FriendshipStatus.pending,
-      createdAt: DateTime.now(),
-    );
+  Future<void> publishProfile(UserModel profile, {String? username}) =>
+      _users.publishStudent(profile, username: username);
 
-    return _friendRepository.createFriendRequest(request);
-  }
+  Future<void> send(String uid, String recipient) =>
+      _friends.send(uid, recipient);
+  Future<void> accept(String uid, FriendRequestModel request) =>
+      _friends.respond(uid, request, 'accepted');
+  Future<void> decline(String uid, FriendRequestModel request) =>
+      _friends.respond(uid, request, 'declined');
+  Future<void> withdraw(String uid, FriendRequestModel request) =>
+      _friends.respond(uid, request, 'withdrawn');
+  Stream<Set<String>> watchMeetupStudents(String eventId) =>
+      _friends.watchMeetupStudents(eventId);
 
-  Future<String> acceptFriendRequest({
-    required FriendRequestModel request,
-  }) async {
-    if (request.requestId.trim().isEmpty) {
-      throw ArgumentError('request.requestId cannot be empty');
-    }
-    if (request.status == FriendshipStatus.accepted) {
-      throw StateError(
-        'Friend request "${request.requestId}" is already accepted',
-      );
-    }
+  Future<void> setMeetupVisibility(String eventId, String uid, bool visible) =>
+      _friends.setMeetupVisibility(eventId, uid, visible);
 
-    await _friendRepository.updateFriendRequestStatus(
-      requestId: request.requestId,
-      status: FriendshipStatus.accepted,
-    );
-
-    final friendship = FriendshipModel(
-      friendshipId: '',
-      userIds: [request.senderId, request.receiverId],
-      createdAt: DateTime.now(),
-    );
-
-    return _friendRepository.createFriendship(friendship);
-  }
-
-  Future<void> declineFriendRequest({required String requestId}) async {
-    final cleanRequestId = requestId.trim();
-    if (cleanRequestId.isEmpty) {
-      throw ArgumentError('requestId cannot be empty');
-    }
-
-    await _friendRepository.updateFriendRequestStatus(
-      requestId: cleanRequestId,
-      status: FriendshipStatus.declined,
-    );
-  }
+  Future<void> remove(String uid, FriendshipModel friendship) =>
+      _friends.remove(uid, friendship);
 }

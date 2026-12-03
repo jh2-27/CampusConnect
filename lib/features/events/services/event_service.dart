@@ -24,6 +24,9 @@ class EventService {
     return _eventRepository.watchEventsByOrganizer(organizerId);
   }
 
+  Stream<List<EventModel>> watchEventsJoinedBy(String userId) =>
+      _eventRepository.watchEventsJoinedBy(userId);
+
   Future<String?> getEventLocation(String facilityId) async {
     return (await getEventFacility(facilityId))?.name;
   }
@@ -103,7 +106,7 @@ class EventService {
       _eventRepository.watchEvent(eventId);
 
   Future<String?> getDisplayName(String userId) async =>
-      (await _userRepository.getUserById(userId))?.displayName;
+      (await _userRepository.getStudent(userId))?.displayName;
 
   Future<void> joinEvent(String eventId, String userId) =>
       _eventRepository.joinEvent(eventId: eventId, userId: userId);
@@ -111,11 +114,20 @@ class EventService {
   Future<void> leaveEvent(String eventId, String userId) =>
       _eventRepository.leaveEvent(eventId, userId);
 
-  Future<void> rescheduleEvent(
+  Future<void> updateEventDetails(
     String eventId,
-    String organizerId,
-    DateTime start,
-  ) => _eventRepository.rescheduleEvent(eventId, organizerId, start);
+    String organizerId, {
+    required DateTime start,
+    required String description,
+    required EventModel original,
+  }) => _eventRepository.updateEventDetails(
+    eventId,
+    organizerId,
+    start: start,
+    description: description,
+    originalStart: original.startAt,
+    originalDescription: original.description,
+  );
 
   Future<void> removeParticipant(
     String eventId,

@@ -1,25 +1,15 @@
 import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
-import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
-import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/facilities/repositories/facility_repository.dart';
 import 'package:group_project_repo/features/facilities/services/facility_service.dart';
 import 'package:group_project_repo/features/facilities/ui/screens/facility_details_screen.dart';
 import 'package:group_project_repo/features/facilities/ui/widgets/facility_card.dart';
-import 'package:group_project_repo/features/profile/ui/screens/profile_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FacilitiesTabScreen extends StatefulWidget {
-  const FacilitiesTabScreen({
-    super.key,
-    required this.authService,
-    this.profileImageUrl,
-  });
-
-  final AuthService authService;
-  final String? profileImageUrl;
+  const FacilitiesTabScreen({super.key});
 
   @override
   State<FacilitiesTabScreen> createState() => _FacilitiesTabScreenState();
@@ -45,14 +35,7 @@ class _FacilitiesTabScreenState extends State<FacilitiesTabScreen> {
       floatingActionButton: const CreateEventButton(),
       body: CustomScrollView(
         slivers: [
-          CampusAppBar(
-            profileImageUrl: widget.profileImageUrl,
-            onProfilePressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => ProfileScreen(authService: widget.authService),
-              ),
-            ),
-          ),
+          const CampusAppBar(),
           SliverToBoxAdapter(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
@@ -64,9 +47,6 @@ class _FacilitiesTabScreenState extends State<FacilitiesTabScreen> {
           ),
           _buildFacilities(),
         ],
-      ),
-      bottomNavigationBar: const CampusBottomNavBar(
-        selectedDestination: CampusDestination.facilities,
       ),
     );
   }

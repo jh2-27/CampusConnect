@@ -1,3 +1,5 @@
+import '../../../../core/routing/signed_in_scope.dart';
+
 import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart';
@@ -11,46 +13,15 @@ class ProfileScreen extends StatelessWidget {
 
   final AuthService authService;
 
-  Future<void> _signOut(BuildContext context) async {
-    try {
-      await authService.signOut();
-      if (!context.mounted) return;
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    } catch (error) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not sign out: $error')));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       floatingActionButton: const CreateEventButton(),
       appBar: AppBar(title: const Text('Profile')),
-      body: StreamBuilder<AuthSession>(
-        stream: authService.watchAuthSession(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Could not load your profile.'));
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final profile = snapshot.data?.profile;
-          if (profile == null) {
-            return const Center(
-              child: Text('Profile information is unavailable.'),
-            );
-          }
-
-          return _ProfileContent(
-            profile: profile,
-            authService: authService,
-            onSignOut: () => _signOut(context),
-          );
-        },
+      body: _ProfileContent(
+        profile: SignedInScope.profileOf(context),
+        authService: authService,
+        onSignOut: () => SignedInScope.signOut(context),
       ),
     );
   }
