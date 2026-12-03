@@ -6,6 +6,7 @@ import 'features/auth/services/auth_service.dart';
 import 'features/events/repositories/event_repository.dart';
 import 'features/events/services/event_service.dart';
 import 'features/facilities/repositories/facility_repository.dart';
+import 'features/settings/ui/controller/theme_controller.dart';
 import 'firebase_options.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +18,7 @@ void main() async {
 
   final userRepository = UserRepository();
   final authService = AuthService(userRepository: userRepository);
+  final themeController = await ThemeController.load();
 
   final eventService = EventService(
     eventRepository: EventRepository(),
@@ -25,6 +27,10 @@ void main() async {
   );
 
   runApp(
-    CampusConnectApp(authService: authService, eventService: eventService),
+    CampusConnectApp(
+      authService: authService,
+      eventService: eventService,
+      themeController: themeController,
+    ),
   );
 }

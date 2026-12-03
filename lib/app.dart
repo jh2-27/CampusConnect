@@ -7,6 +7,8 @@ import 'package:group_project_repo/features/events/ui/screens/create_event_scree
 import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/facilities/ui/screens/facilities_tab_screen.dart';
 import 'package:group_project_repo/features/friends/ui/screens/friends_tab_screen.dart';
+import 'package:group_project_repo/features/settings/ui/controller/theme_controller.dart';
+import 'package:group_project_repo/features/settings/ui/screens/settings_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
@@ -17,11 +19,13 @@ import 'package:group_project_repo/features/events/ui/controller/events_controll
 class CampusConnectApp extends StatelessWidget {
   final AuthService authService;
   final EventService eventService;
+  final ThemeController themeController;
 
   const CampusConnectApp({
     super.key,
     required this.authService,
     required this.eventService,
+    required this.themeController,
   });
 
   Widget _buildHome(AuthSession session) {
@@ -38,12 +42,20 @@ class CampusConnectApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: themeController,
+      child: _AuthGate(authService: authService, builder: _buildHome),
+      builder: (context, home) => _buildApp(home!),
+    );
+  }
+
+  Widget _buildApp(Widget home) {
     return ShadApp(
       title: 'CampusConnect',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: themeController.mode,
       routes: {
         AppRoutes.login: (_) => LoginScreen(authService: authService),
         AppRoutes.home: (_) =>
@@ -75,8 +87,10 @@ class CampusConnectApp extends StatelessWidget {
           ),
         ),
         AppRoutes.friends: (_) => const FriendsTabScreen(),
+        AppRoutes.settings: (_) =>
+            SettingsScreen(themeController: themeController),
       },
-      home: _AuthGate(authService: authService, builder: _buildHome),
+      home: home,
     );
   }
 }
