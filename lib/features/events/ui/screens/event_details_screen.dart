@@ -1,100 +1,332 @@
+import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
+import 'package:group_project_repo/features/auth/services/auth_service.dart';
+import 'package:group_project_repo/features/facilities/models/facility_model.dart';
+import 'package:group_project_repo/features/facilities/ui/widgets/facility_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../../core/constants/event_constants.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/navigation/campus_app_bar.dart';
 import '../../../../core/widgets/navigation/campus_bottom_nav_bar.dart';
 import '../../models/event_model.dart';
+import '../../services/event_service.dart';
+import '../controller/event_details_controller.dart';
 import '../widgets/event_card.dart';
 
-class EventDetailsScreen extends StatelessWidget {
-  const EventDetailsScreen({super.key, required this.event});
+class EventDetailsScreen extends StatefulWidget {
+  const EventDetailsScreen({
+    super.key,
+    required this.event,
+    required this.eventService,
+    required this.authService,
+    this.facility,
+  });
 
   final EventModel event;
+  final EventService eventService;
+  final AuthService authService;
+  final FacilityModel? facility;
+
+  @override
+  State<EventDetailsScreen> createState() => _EventDetailsScreenState();
+}
+
+class _EventDetailsScreenState extends State<EventDetailsScreen> {
+  late final _controller = EventDetailsController(
+    widget.eventService,
+    widget.authService,
+    widget.event.eventId,
+  );
+  late final _events = _controller.watchEvent();
+  bool _saving = false;
+  late final Future<FacilityModel?>? _facility = widget.facility == null
+      ? widget.eventService.getEventFacility(widget.event.facilityId)
+      : null;
 
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
 
     return Scaffold(
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: const Text('Event Detail'),
+      ),
+      floatingActionButton: const CreateEventButton(),
       backgroundColor: colors.background,
-      body: CustomScrollView(
-        slivers: [
-          const CampusAppBar(),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text('All activities'),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                _EventSummary(event: event),
-                const SizedBox(height: 24),
-                Text(
-                  'About this activity',
-                  style: AppTheme.headingSmall(context).copyWith(
-                    color: colors.foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  event.description.isEmpty
-                      ? 'No description has been added for this activity yet.'
-                      : event.description,
-                  style: AppTheme.body(context).copyWith(
-                    color: colors.foreground.withValues(alpha: 0.75),
-                    height: 1.6,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                Text(
-                  'Event information',
-                  style: AppTheme.headingSmall(context).copyWith(
-                    color: colors.foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _InformationTile(
-                  icon: Icons.calendar_month_outlined,
-                  title: 'Date and time',
-                  value: _formatDateTime(event.startAt),
-                ),
-                const SizedBox(height: 10),
-                _InformationTile(
-                  icon: Icons.timer_outlined,
-                  title: 'Duration',
-                  value: _formatDuration(event.eventDuration),
-                ),
-                const SizedBox(height: 10),
-                _InformationTile(
-                  icon: Icons.groups_outlined,
-                  title: 'Group size',
-                  value: 'Up to ${event.maxParticipants} participants',
-                ),
-                const SizedBox(height: 10),
-                _InformationTile(
-                  icon: Icons.check_circle_outline_rounded,
-                  title: 'Availability',
-                  value: _statusLabel(event.status),
-                ),
-              ]),
-            ),
-          ),
-        ],
+      body: StreamBuilder<EventModel?>(
+        stream: _events,
+        initialData: widget.event,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return const Center(child: Text('Could not load the event.'));
+          }
+          final event = snapshot.data;
+          if (event == null) {
+            return const Center(
+              child: Text('This event is no longer available.'),
+            );
+          }
+          return _buildDetails(event);
+        },
       ),
       bottomNavigationBar: const CampusBottomNavBar(
         selectedDestination: CampusDestination.events,
       ),
     );
+  }
+
+  Widget _buildDetails(EventModel event) {
+    final colors = ShadTheme.of(context).colorScheme;
+    final userId = _controller.userId;
+    final isOrganizer = userId == event.organizerId;
+    final joined = event.participantIds.contains(userId);
+    final canJoin =
+        userId != null &&
+        event.status == EventStatus.open &&
+        event.participantCount < event.maxParticipants &&
+        event.startAt.isAfter(DateTime.now());
+    return FutureBuilder<FacilityModel?>(
+      future: _facility,
+      initialData: widget.facility,
+      builder: (context, snapshot) {
+        final facility = snapshot.data;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 88),
+          children: [
+            _EventSummary(event: event, facility: facility),
+            const SizedBox(height: 24),
+            Text(
+              'About this activity',
+              style: AppTheme.headingSmall(
+                context,
+              ).copyWith(color: colors.foreground, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              event.description.isEmpty
+                  ? 'No description has been added for this activity yet.'
+                  : event.description,
+              style: AppTheme.body(context).copyWith(
+                color: colors.foreground.withValues(alpha: 0.75),
+                height: 1.6,
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Event information',
+              style: AppTheme.headingSmall(
+                context,
+              ).copyWith(color: colors.foreground, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 12),
+            _InformationTile(
+              icon: Icons.calendar_month_outlined,
+              title: 'Date and time',
+              value: _formatDateTime(event.startAt),
+            ),
+            const SizedBox(height: 10),
+            _InformationTile(
+              icon: Icons.location_on_outlined,
+              title: 'Facility',
+              value:
+                  facility?.name ??
+                  (snapshot.connectionState == ConnectionState.waiting
+                      ? 'Loading…'
+                      : 'Unavailable'),
+            ),
+            const SizedBox(height: 10),
+            FutureBuilder<String?>(
+              future: _controller.displayName(event.organizerId),
+              builder: (context, name) => _InformationTile(
+                icon: Icons.person_outline,
+                title: 'Organizer',
+                value:
+                    name.data ??
+                    (name.connectionState == ConnectionState.waiting
+                        ? 'Loading…'
+                        : 'Unavailable'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            _InformationTile(
+              icon: Icons.timer_outlined,
+              title: 'Duration',
+              value: _formatDuration(event.eventDuration),
+            ),
+            const SizedBox(height: 10),
+            _InformationTile(
+              icon: Icons.groups_outlined,
+              title: 'Group size',
+              value:
+                  '${event.participantCount}/${event.maxParticipants} joined',
+            ),
+            const SizedBox(height: 10),
+            _InformationTile(
+              icon: Icons.check_circle_outline_rounded,
+              title: 'Availability',
+              value: _statusLabel(event.status),
+            ),
+            const SizedBox(height: 20),
+            if (isOrganizer) ...[
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _saving
+                        ? null
+                        : () => _reschedule(event.startAt),
+                    icon: const Icon(Icons.edit_calendar_outlined),
+                    label: const Text('Edit date and time'),
+                  ),
+                  TextButton(
+                    onPressed: _saving ? null : _deleteEvent,
+                    child: Text(
+                      'Delete event',
+                      style: TextStyle(color: colors.destructive),
+                    ),
+                  ),
+                ],
+              ),
+              if (event.participantIds.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text('Participants', style: AppTheme.headingSmall(context)),
+                for (final id in event.participantIds) _participantRow(id),
+              ],
+            ] else if (joined)
+              ShadButton.outline(
+                onPressed: _saving ? null : _leaveEvent,
+                child: const Text('Leave event'),
+              )
+            else
+              ShadButton(
+                onPressed: !_saving && canJoin
+                    ? () => _runAction(_controller.join)
+                    : null,
+                child: const Text('Join event'),
+              ),
+            if (_saving) const Center(child: CircularProgressIndicator()),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _leaveEvent() async {
+    if (await _confirm(
+      'Leave event?',
+      'Your spot will become available to someone else.',
+      'Leave',
+    )) {
+      await _runAction(_controller.leave);
+    }
+  }
+
+  Widget _participantRow(String id) {
+    return FutureBuilder<String?>(
+      key: ValueKey(id),
+      future: _controller.displayName(id),
+      builder: (context, snapshot) {
+        final name = snapshot.data ?? 'Participant';
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(name),
+          trailing: TextButton(
+            onPressed: _saving
+                ? null
+                : () async {
+                    if (await _confirm(
+                      'Remove participant?',
+                      'Remove $name from this event?',
+                      'Remove',
+                    )) {
+                      await _runAction(() => _controller.removeParticipant(id));
+                    }
+                  },
+            child: const Text('Remove'),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _reschedule(DateTime current) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final local = current.toLocal();
+    final initialDate = local.isBefore(today) ? today : local;
+    final date = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: today,
+      lastDate: DateTime(initialDate.year + 5, 12, 31),
+    );
+    if (!mounted || date == null) return;
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(local),
+    );
+    if (!mounted || time == null) return;
+    await _runAction(
+      () => _controller.reschedule(
+        DateTime(date.year, date.month, date.day, time.hour, time.minute),
+      ),
+    );
+  }
+
+  Future<void> _deleteEvent() async {
+    if (await _confirm(
+      'Delete event?',
+      'This also removes everyone’s registration.',
+      'Delete',
+    )) {
+      final deleted = await _runAction(_controller.delete);
+      if (mounted && deleted && ModalRoute.of(context)?.isCurrent == true) {
+        Navigator.of(context).pop();
+      }
+    }
+  }
+
+  Future<bool> _confirm(String title, String message, String action) async {
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: Text(title),
+            content: Text(message),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: Text(action),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<bool> _runAction(Future<void> Function() action) async {
+    if (!mounted || _saving) return false;
+    setState(() => _saving = true);
+    try {
+      await action();
+      return true;
+    } catch (error) {
+      if (mounted) {
+        final message = error is StateError
+            ? error.message
+            : 'Could not update the event. Try again.';
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(message)));
+      }
+      return false;
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
   }
 
   String _formatDateTime(DateTime date) {
@@ -151,63 +383,95 @@ class EventDetailsScreen extends StatelessWidget {
 }
 
 class _EventSummary extends StatelessWidget {
-  const _EventSummary({required this.event});
+  const _EventSummary({required this.event, required this.facility});
 
   final EventModel event;
+  final FacilityModel? facility;
 
   @override
   Widget build(BuildContext context) {
-    final colors = ShadTheme.of(context).colorScheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Stack(
+        fit: StackFit.passthrough,
         children: [
-          EventTypeBadge(type: event.eventType, inverse: true),
-          const SizedBox(height: 16),
-          Text(
-            event.title,
-            style: AppTheme.headingMedium(context)
-                .copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF34343A))),
+          if (facility case final venue?)
+            Positioned.fill(
+              child: FacilityImage(
+                facility: venue,
+                height: double.infinity,
+                placeholder: const SizedBox.expand(),
+              ),
+            ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x11000000),
+                    Color(0xB3000000),
+                    Color(0xF0000000),
+                  ],
+                  stops: [0, 0.55, 1],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(
-                Icons.event_available_outlined,
-                size: 17,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  '${event.startAt.day}/${event.startAt.month}/${event.startAt.year}'
-                  ' · ${_formatTime(event.startAt)}',
-                  style: AppTheme.body(context)
-                      .copyWith(color: Colors.white.withValues(alpha: 0.9)),
+          Container(
+            constraints: const BoxConstraints(minHeight: 240),
+            alignment: Alignment.bottomLeft,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                EventTypeBadge(type: event.eventType, inverse: true),
+                const SizedBox(height: 16),
+                Text(
+                  event.title,
+                  style: AppTheme.headingMedium(
+                    context,
+                  ).copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                 ),
-              ),
-              Icon(
-                Icons.circle,
-                size: 8,
-                color: event.status == EventStatus.open
-                    ? Colors.green
-                    : colors.foreground.withValues(alpha: 0.6),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                event.status.value,
-                style: AppTheme.caption(context).copyWith(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontWeight: FontWeight.w600,
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.event_available_outlined,
+                      size: 17,
+                      color: Colors.white70,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        '${event.startAt.day}/${event.startAt.month}/${event.startAt.year}'
+                        ' · ${_formatTime(event.startAt)}',
+                        style: AppTheme.body(context)
+                            .copyWith(color: Colors.white70),
+                      ),
+                    ),
+                    Icon(
+                      Icons.circle,
+                      size: 8,
+                      color: event.status == EventStatus.open
+                          ? Colors.greenAccent
+                          : Colors.white70,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      event.status.value,
+                      style: AppTheme.caption(context).copyWith(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -237,13 +501,10 @@ class _InformationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.muted,
-        borderRadius: BorderRadius.circular(14),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: colors.primary),
           const SizedBox(width: 12),

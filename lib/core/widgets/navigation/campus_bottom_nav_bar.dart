@@ -5,7 +5,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'package:group_project_repo/core/routing/app_routes.dart';
 
 /// The destinations displayed by [CampusBottomNavBar].
-enum CampusDestination { home, events, facilities, friends }
+enum CampusDestination { home, events, facilities, friends, settings }
 
 /// Material navigation bar
 class CampusBottomNavBar extends StatelessWidget {
@@ -31,6 +31,7 @@ class CampusBottomNavBar extends StatelessWidget {
           CampusDestination.events => AppRoutes.events,
           CampusDestination.facilities => AppRoutes.facilities,
           CampusDestination.friends => AppRoutes.friends,
+          CampusDestination.settings => AppRoutes.settings,
         };
         navigator.pushNamed(routeName);
       },
@@ -58,6 +59,11 @@ class CampusBottomNavBar extends StatelessWidget {
           icon: Icon(LucideIcons.userRoundGroup),
           selectedIcon: Icon(LucideIcons.userRoundGroup),
           label: 'Friends',
+        ),
+        NavigationDestination(
+          icon: Icon(LucideIcons.settings),
+          selectedIcon: Icon(LucideIcons.settings),
+          label: 'Settings',
         ),
       ],
     );

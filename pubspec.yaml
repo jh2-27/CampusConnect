@@ -16,6 +16,7 @@ dependencies:
   material_ui: ^1.1.0
   rxdart: ^0.28.0
   shadcn_ui: ^0.61.2
+  shared_preferences: ^2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -38,8 +39,19 @@ flutter:
     - assets/images/campusconnect-logo.svg
     - assets/images/cropped-campusconnect-transparentbg.svg
     - assets/images/esports-facility.jpg
+    - assets/images/babcock-field.jpg
+    - assets/images/campus-fieldhouse.jpeg
+    - assets/images/campus-icecenter.jpg
+    - assets/images/dc-eats.jpg
+    - assets/images/flex.jpg
+    - assets/images/gymnasium.jpeg
+    - assets/images/kinsmen-stadium.jpg
+    - assets/images/vasos-field.jpeg
+    - assets/images/library.png
+    - assets/images/marketplace.jpeg
+    - assets/images/dcsa.webp
 
-    - assets/icons/app-icon.png
+    - assets/icon/app-icon.png
 
   fonts:
     - family: SpaceGrotesk
@@ -63,7 +75,7 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/icons/app-icon.png"
+  image_path: "assets/icon/app-icon.png"
   # Optional adaptive icon settings for modern Android:
   adaptive_icon_background: "#000000"
-  adaptive_icon_foreground: "assets/icons/app-icon.png"
+  adaptive_icon_foreground: "assets/icon/app-icon.png"

@@ -3,6 +3,7 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'package:group_project_repo/core/constants/event_constants.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
+
 import '../../models/event_model.dart';
 
 class EventCard extends StatelessWidget {
@@ -81,7 +82,8 @@ class EventCard extends StatelessWidget {
                   ),
                   _EventCardDetail(
                     icon: Icons.people_outline_rounded,
-                    label: 'Up to ${event.maxParticipants} people',
+                    label:
+                        '${event.participantCount}/${event.maxParticipants} joined',
                   ),
                 ],
               ),
