@@ -10,6 +10,7 @@ import '../../models/friend_requests_model.dart';
 import '../../models/friendship_model.dart';
 import '../../models/student_profile.dart';
 import '../widgets/find_friends_sheet.dart';
+import '../widgets/friend_profile_sheet.dart';
 import '../student_row.dart';
 
 class FriendsTabScreen extends StatefulWidget {
@@ -168,7 +169,7 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
     String uid,
     Widget actions, {
     Key? key,
-    void Function(StudentProfile?)? onTap,
+    VoidCallback? onTap,
   }) => Padding(
     key: key,
     padding: const EdgeInsets.only(bottom: 8),
@@ -182,7 +183,7 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
           return Material(
             type: MaterialType.transparency,
             child: InkWell(
-              onTap: () => onTap(snapshot.data),
+              onTap: onTap,
               child: Padding(padding: const EdgeInsets.all(16), child: row),
             ),
           );
@@ -190,68 +191,6 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
       ),
     ),
   );
-
-  void _showSocialHandles(
-    SignedInState state,
-    String uid,
-    StudentProfile? student,
-  ) {
-    final handles = state.friends.getSocialHandles(uid);
-    showShadDialog<void>(
-      context: context,
-      builder: (context) => ShadDialog(
-        title: Text(student?.displayName ?? 'Social handles'),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (student != null)
-              Text(
-                '@${student.username}',
-                style: ShadTheme.of(context).textTheme.muted,
-              ),
-            const SizedBox(height: 12),
-            FutureBuilder<Map<String, String>>(
-              future: handles,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return const Text('Could not load social handles.');
-                }
-                final data = snapshot.data;
-                if (data == null) return const ShadProgress();
-                if (data.isEmpty) {
-                  return const Text(
-                    'This friend has not shared any social handles.',
-                  );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    for (final entry in data.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(switch (entry.key) {
-                              'instagram' => 'Instagram',
-                              'github' => 'GitHub',
-                              'discord' => 'Discord',
-                              _ => entry.key,
-                            }, style: ShadTheme.of(context).textTheme.muted),
-                            SelectableText(entry.value),
-                          ],
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 
   Widget _friend(SignedInState state, FriendshipModel friend) {
     final uid = friend.userIds.firstWhere(
@@ -294,7 +233,19 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
         child: const Text('Remove friend'),
       ),
       key: ValueKey(friend.friendshipId),
-      onTap: (student) => _showSocialHandles(state, uid, student),
+      onTap: () {
+        final student = _profiles.putIfAbsent(
+          uid,
+          () => state.friends.getStudent(uid),
+        );
+        final details = state.friends.getFriendDetails(uid);
+        showShadSheet<void>(
+          context: context,
+          side: ShadSheetSide.bottom,
+          builder: (_) =>
+              FriendProfileSheet(student: student, details: details),
+        );
+      },
     );
   }
 

@@ -3,6 +3,7 @@ import '../../auth/repositories/user_repository.dart';
 import '../models/friend_requests_model.dart';
 import '../models/friendship_model.dart';
 import '../models/student_profile.dart';
+import '../models/friend_profile_details.dart';
 import '../repositories/friend_repository.dart';
 
 class FriendService {
@@ -24,8 +25,8 @@ class FriendService {
 
   Future<StudentProfile?> getStudent(String uid) => _users.getStudent(uid);
 
-  Future<Map<String, String>> getSocialHandles(String uid) =>
-      _users.getSocialHandles(uid);
+  Future<FriendProfileDetails> getFriendDetails(String uid) =>
+      _users.getFriendDetails(uid);
 
   Future<void> publishProfile(UserModel profile, {String? username}) =>
       _users.publishStudent(profile, username: username);

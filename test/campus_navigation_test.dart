@@ -13,6 +13,7 @@ import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/friends/models/friend_requests_model.dart';
+import 'package:group_project_repo/features/friends/models/friend_profile_details.dart';
 import 'package:group_project_repo/features/friends/models/friendship_model.dart';
 import 'package:group_project_repo/features/friends/models/student_profile.dart';
 import 'package:group_project_repo/features/friends/services/friend_service.dart';
@@ -148,6 +149,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Friend Tester'));
     await tester.pumpAndSettle();
+    expect(find.byType(ShadSheet), findsOneWidget);
+    expect(find.text('I play badminton.'), findsOneWidget);
     expect(find.text('GitHub'), findsOneWidget);
     expect(find.text('friend-dev'), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -198,8 +201,60 @@ void main() {
     await tester.tap(find.text('Notifications'));
     await tester.pumpAndSettle();
     expect(find.text('Friend request'), findsNothing);
-    expect(find.text('Open event'), findsOneWidget);
+    expect(find.text('Badminton'), findsOneWidget);
   });
+
+  testWidgets(
+    'clearing notifications hides existing items and keeps pending requests',
+    (tester) async {
+      final friends = _Friends(
+        requests: [
+          FriendRequestModel(
+            requestId: 'friend~student',
+            senderId: 'friend',
+            receiverId: 'student',
+            status: FriendshipStatus.pending,
+            createdAt: DateTime.now().subtract(const Duration(minutes: 5)),
+          ),
+        ],
+      );
+      await _mountNavigation(tester, ThemeMode.light, friends: friends);
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.text('Friend request'), findsOneWidget);
+      expect(find.text('Badminton'), findsOneWidget);
+      await tester.tap(find.text('Clear notifications'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Clear'));
+      await tester.pumpAndSettle();
+      expect(find.text('Friend request'), findsNothing);
+      expect(find.text('Badminton'), findsNothing);
+      expect(_label('Unread notifications'), findsNothing);
+
+      await tester.tap(find.text('Friends'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Requests'));
+      await tester.pumpAndSettle();
+      expect(find.text('Accept'), findsOneWidget);
+
+      friends.requests = [
+        ...friends.requests,
+        FriendRequestModel(
+          requestId: 'other~student',
+          senderId: 'other',
+          receiverId: 'student',
+          status: FriendshipStatus.pending,
+          createdAt: DateTime.now().add(const Duration(seconds: 5)),
+        ),
+      ];
+      friends.requestChanges.add(friends.requests);
+      await tester.pumpAndSettle();
+      expect(_label('Unread notifications'), findsOneWidget);
+      await tester.tap(find.text('Notifications'));
+      await tester.pumpAndSettle();
+      expect(find.text('Friend request'), findsOneWidget);
+    },
+  );
 
   testWidgets(
     'opening an invitation clears the tab badge and preserves the active tab',
@@ -212,17 +267,34 @@ void main() {
       await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
       expect(_selectedIndex(tester), CampusDestination.notifications.index);
-      expect(find.text('Open event'), findsOneWidget);
+      expect(find.text('Badminton'), findsOneWidget);
 
-      await tester.tap(find.text('Open event'));
+      await tester.tap(find.text('Badminton'));
       await tester.pumpAndSettle();
       expect(find.text('Badminton'), findsOneWidget);
+      final join = find.widgetWithText(ShadButton, 'Join event');
+      final decline = find.widgetWithText(ShadButton, 'Decline invitation');
+      await tester.scrollUntilVisible(decline, 180);
+      expect(tester.getSize(decline).width, tester.getSize(join).width);
+      final theme = ShadTheme.of(tester.element(join));
+      expect(
+        tester.widget<ShadButton>(decline).decoration?.border?.radius,
+        theme.primaryButtonTheme.decoration?.border?.radius ?? theme.radius,
+      );
+      expect(
+        tester.getTopLeft(decline).dy,
+        greaterThan(tester.getBottomLeft(join).dy),
+      );
+      expect(
+        tester.widget<ShadButton>(decline).variant,
+        ShadButtonVariant.destructive,
+      );
       expect(_selectedIndex(tester), CampusDestination.notifications.index);
       expect(_label('Unread notifications'), findsNothing);
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(find.text('Open event'), findsOneWidget);
+      expect(find.text('Badminton'), findsOneWidget);
       expect(_selectedIndex(tester), CampusDestination.notifications.index);
     },
   );
@@ -266,6 +338,7 @@ Future<_Notifications> _mountNavigation(
     await tester.pumpWidget(const SizedBox.shrink());
     scope.dispose();
     await notifications.unread.close();
+    await notifications.cleared.close();
     await friendService.changes.close();
     await friendService.requestChanges.close();
   });
@@ -380,9 +453,11 @@ class _Friends implements FriendService {
   Future<StudentProfile?> getStudent(String uid) async => _profile;
 
   @override
-  Future<Map<String, String>> getSocialHandles(String uid) async => {
-    'github': 'friend-dev',
-  };
+  Future<FriendProfileDetails> getFriendDetails(String uid) async =>
+      const FriendProfileDetails(
+        bio: 'I play badminton.',
+        socials: {'github': 'friend-dev'},
+      );
 
   @override
   Future<void> remove(String uid, FriendshipModel item) async {
@@ -401,6 +476,20 @@ class _Invites implements InviteRepository {
 
 class _Notifications implements NotificationRepository {
   final unread = StreamController<bool>.broadcast();
+  final cleared = StreamController<DateTime?>.broadcast();
+
+  @override
+  Stream<DateTime?> watchClearedAt(String uid) async* {
+    yield null;
+    yield* cleared.stream;
+  }
+
+  @override
+  Future<void> clearInbox(String uid) async => cleared.add(DateTime.now());
+
+  @override
+  Stream<bool> watchUnreadSince(String uid, DateTime cutoff) =>
+      Stream.value(false);
 
   @override
   Stream<bool> watchUnread(String uid) async* {

@@ -14,6 +14,39 @@ class NotificationRepository {
   Query<Map<String, dynamic>> _received(String collection, String uid) =>
       _db.collection(collection).where('recipientId', isEqualTo: uid);
 
+  DocumentReference<Map<String, dynamic>> _inboxState(String uid) =>
+      _db.collection('notification_state').doc(uid);
+
+  Stream<DateTime?> watchClearedAt(String uid) => _inboxState(uid)
+      .snapshots(includeMetadataChanges: true)
+      .where((snapshot) => !snapshot.metadata.hasPendingWrites)
+      .map(
+        (snapshot) => (snapshot.data()?['clearedAt'] as Timestamp?)?.toDate(),
+      )
+      .distinct();
+
+  Future<void> clearInbox(String uid) =>
+      _inboxState(uid).set({'clearedAt': FieldValue.serverTimestamp()});
+
+  Stream<bool> watchUnreadSince(String uid, DateTime cutoff) =>
+      Rx.combineLatest2(
+        _watchCollectionUnreadSince(invites, uid, cutoff),
+        _watchCollectionUnreadSince(notices, uid, cutoff),
+        (invites, notices) => invites || notices,
+      ).distinct();
+
+  Stream<bool> _watchCollectionUnreadSince(
+    String collection,
+    String uid,
+    DateTime cutoff,
+  ) => _received(collection, uid)
+      .where('createdAt', isGreaterThan: Timestamp.fromDate(cutoff))
+      .orderBy('createdAt', descending: true)
+      .snapshots()
+      .map(
+        (snapshot) => snapshot.docs.any((doc) => doc.data()['readAt'] == null),
+      );
+
   Stream<List<InboxItem>> watchInbox(String uid, int limit) =>
       Rx.combineLatest2(
         _watchItems(invites, uid, limit),

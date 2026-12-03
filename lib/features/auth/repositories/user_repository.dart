@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:group_project_repo/features/auth/models/user_model.dart';
 
 import '../../friends/models/student_profile.dart';
+import '../../friends/models/friend_profile_details.dart';
 
 class UserRepository {
   final FirebaseFirestore _firestore;
@@ -60,17 +61,22 @@ class UserRepository {
         throw StateError('That username is already taken. Choose another.');
       }
       final socialRef = _socials(user.userId);
-      final sharedHandles = (await transaction.get(socialRef))
-          .data()?['handles'];
-      final handles = replaceAccount
-          ? user.socials
-          : ((await transaction.get(_usersRef.doc(user.userId))).data()
-                as Map<String, dynamic>?)?['socials'];
-      if (!mapEquals(
-        sharedHandles is Map ? Map<String, dynamic>.from(sharedHandles) : null,
-        handles is Map ? Map<String, dynamic>.from(handles) : null,
-      )) {
-        transaction.set(socialRef, {'handles': handles});
+      final shared = (await transaction.get(socialRef)).data();
+      final account = replaceAccount
+          ? user.toMap()
+          : (await transaction.get(_usersRef.doc(user.userId))).data()
+                as Map<String, dynamic>?;
+      final handles = account?['socials'];
+      final bio = account?['bio'];
+      final sharedHandles = shared?['handles'];
+      if (shared?['bio'] != bio ||
+          !mapEquals(
+            sharedHandles is Map
+                ? Map<String, dynamic>.from(sharedHandles)
+                : null,
+            handles is Map ? Map<String, dynamic>.from(handles) : null,
+          )) {
+        transaction.set(socialRef, {'handles': handles, 'bio': bio});
       }
       final previousKey = previous?['usernameKey'] as String?;
       if (previousKey != null && previousKey != key) {
@@ -117,19 +123,22 @@ class UserRepository {
     return data == null ? null : StudentProfile.fromMap(uid, data);
   }
 
-  Future<Map<String, String>> getSocialHandles(String uid) async {
+  Future<FriendProfileDetails> getFriendDetails(String uid) async {
     final data = (await _socials(
       uid,
     ).get(const GetOptions(source: Source.server))).data();
     final handles = data?['handles'];
-    if (handles is! Map) return const {};
-    return {
-      for (final entry in handles.entries)
-        if (entry.key is String &&
-            entry.value is String &&
-            (entry.value as String).trim().isNotEmpty)
-          entry.key as String: (entry.value as String).trim(),
-    };
+    return FriendProfileDetails(
+      bio: data?['bio'] as String?,
+      socials: {
+        if (handles is Map)
+          for (final entry in handles.entries)
+            if (entry.key is String &&
+                entry.value is String &&
+                (entry.value as String).trim().isNotEmpty)
+              entry.key as String: (entry.value as String).trim(),
+      },
+    );
   }
 
   Future<UserModel?> getUserById(String userId) async {
@@ -171,13 +180,16 @@ class UserRepository {
     }
 
     final account = _usersRef.doc(userId);
-    if (!updates.containsKey('socials')) {
+    if (!updates.containsKey('socials') && !updates.containsKey('bio')) {
       await account.update(updates);
       return;
     }
     final batch = _firestore.batch();
     batch.update(account, updates);
-    batch.set(_socials(userId), {'handles': updates['socials']});
+    batch.set(_socials(userId), {
+      if (updates.containsKey('socials')) 'handles': updates['socials'],
+      if (updates.containsKey('bio')) 'bio': updates['bio'],
+    }, SetOptions(merge: true));
     await batch.commit();
   }
 

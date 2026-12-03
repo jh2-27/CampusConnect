@@ -103,12 +103,18 @@ test('social records enforce ownership and permit the full event workflow', asyn
 
   const socialsPath = 'student_socials/' + host.uid;
   await commit(host.token, [
-    write('users/' + host.uid, { socials: { github: 'organizer-dev' } }, [], ['socials']),
-    write(socialsPath, { handles: { github: 'organizer-dev' } }),
+    write('users/' + host.uid, { socials: { github: 'organizer-dev' }, bio: 'Campus sports' }, [], ['socials', 'bio']),
+    write(socialsPath, { handles: { github: 'organizer-dev' }, bio: 'Campus sports' }),
   ]);
   await run(guest.token, '/' + socialsPath);
   await run(other.token, '/' + socialsPath, undefined, 403);
   await commit(guest.token, [write(socialsPath, { handles: { github: 'edited' } })], 403);
+
+  const inboxStatePath = 'notification_state/' + guest.uid;
+  await commit(guest.token, [write(inboxStatePath, {}, ['clearedAt'])]);
+  await run(guest.token, '/' + inboxStatePath);
+  await run(other.token, '/' + inboxStatePath, undefined, 403);
+  await commit(other.token, [write(inboxStatePath, {}, ['clearedAt'])], 403);
 
   const eventId = 'rules-' + Date.now();
   const eventPath = 'events/' + eventId;

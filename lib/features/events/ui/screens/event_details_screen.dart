@@ -91,7 +91,8 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   }
 
   Widget _buildDetails(EventModel event) {
-    final colors = ShadTheme.of(context).colorScheme;
+    final theme = ShadTheme.of(context);
+    final colors = theme.colorScheme;
     final userId = _controller.userId;
     final isOrganizer = userId == event.organizerId;
     final joined = event.participantIds.contains(userId);
@@ -245,6 +246,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               )
             else if (!joined)
               ShadButton(
+                width: double.infinity,
                 onPressed: !_saving && canJoin
                     ? () => _runAction(_controller.join)
                     : null,
@@ -254,9 +256,17 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 !joined &&
                 !_declinedInvite &&
                 widget.invitation?.pendingInvite == true)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: ShadButton.outline(
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: ShadButton.destructive(
+                  width: double.infinity,
+                  decoration: ShadDecoration(
+                    border: ShadBorder(
+                      radius:
+                          theme.primaryButtonTheme.decoration?.border?.radius ??
+                          theme.radius,
+                    ),
+                  ),
                   onPressed: _saving
                       ? null
                       : () async {

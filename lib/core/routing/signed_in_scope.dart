@@ -61,17 +61,26 @@ enum FriendsSection { friends, requests }
 class SignedInState {
   SignedInState(this.userId, this.friends, this.invites, this.notifications) {
     _incomingSubscription = _incomingRequests.connect();
-    _unreadSubscription = Rx.combineLatest2(
-      notifications.watchUnread(userId).onErrorReturn(false),
-      _incomingRequests
-          .map(
-            (requests) => requests.any(
-              (request) =>
-                  request.status == FriendshipStatus.pending && !request.isRead,
-            ),
-          )
-          .onErrorReturn(false),
-      (events, requests) => events || requests,
+    _clearedSubscription = _clearedAt.connect();
+    _unreadSubscription = Rx.combineLatest3(
+      _clearedAt.switchMap(
+        (cutoff) =>
+            (cutoff == null
+                    ? notifications.watchUnread(userId)
+                    : notifications.watchUnreadSince(userId, cutoff))
+                .onErrorReturn(false)
+                .startWith(false),
+      ),
+      _incomingRequests.onErrorReturn(const []),
+      _clearedAt,
+      (events, requests, cutoff) =>
+          events ||
+          requests.any(
+            (request) =>
+                request.status == FriendshipStatus.pending &&
+                !request.isRead &&
+                _afterCutoff(request.createdAt, cutoff),
+          ),
     ).listen((value) => unread.value = value);
   }
 
@@ -99,16 +108,30 @@ class SignedInState {
     return stream;
   }
 
-  Stream<List<InboxItem>> watchInbox(int limit) => Rx.combineLatest2(
+  late final _clearedAt = notifications
+      .watchClearedAt(userId)
+      .onErrorReturn(null)
+      .publishReplay(maxSize: 1);
+  late final StreamSubscription<DateTime?> _clearedSubscription;
+
+  static bool _afterCutoff(DateTime? created, DateTime? cutoff) =>
+      cutoff == null || created?.isAfter(cutoff) == true;
+
+  Stream<List<InboxItem>> watchInbox(int limit) => Rx.combineLatest3(
     notifications.watchInbox(userId, limit),
     _incomingRequests,
-    (events, requests) => [
-      ...events,
+    _clearedAt,
+    (events, requests, cutoff) => [
+      for (final event in events)
+        if (_afterCutoff(event.createdAt, cutoff)) event,
       for (final request in requests)
-        if (request.status == FriendshipStatus.pending)
+        if (request.status == FriendshipStatus.pending &&
+            _afterCutoff(request.createdAt, cutoff))
           InboxItem.request(request),
     ]..sort(InboxItem.newestFirst),
   );
+
+  Future<void> clearInbox() => notifications.clearInbox(userId);
 
   Future<void> markInboxItemRead(InboxItem item) {
     final request = item.friendRequest;
@@ -145,6 +168,7 @@ class SignedInState {
     unawaited(_unreadSubscription.cancel());
     unawaited(_connectionsSubscription?.cancel());
     unawaited(_incomingSubscription.cancel());
+    unawaited(_clearedSubscription.cancel());
     unread.dispose();
     friendsSection.dispose();
     tab.dispose();

@@ -51,9 +51,15 @@ service cloud.firestore {
     match /student_socials/{uid} {
       allow get: if signedIn() && (me() == uid ||
         get(friendshipPath(pair(me(), uid))).data.userIds.hasAll([me(), uid]));
-      allow create, update: if owner(uid) &&
-        request.resource.data.keys().hasOnly(['handles']) &&
-        request.resource.data.handles == getAfter(userPath(uid)).data.get('socials', null);
+      allow create, update: if owner(uid) && validFriendDetails(uid);
+    }
+
+    function validFriendDetails(uid) {
+      let account = getAfter(userPath(uid)).data;
+      let details = request.resource.data;
+      return details.keys().hasOnly(['handles', 'bio']) &&
+        (!('handles' in details) || details.handles == account.get('socials', null)) &&
+        (!('bio' in details) || details.bio == account.get('bio', null));
     }
 
     match /usernames/{key} {
@@ -236,6 +242,13 @@ service cloud.firestore {
     function markRead() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']) &&
         request.resource.data.readAt == request.time;
+    }
+
+    match /notification_state/{uid} {
+      allow get: if owner(uid);
+      allow create, update: if owner(uid) &&
+        request.resource.data.keys().hasOnly(['clearedAt']) &&
+        request.resource.data.clearedAt == request.time;
     }
 
     match /event_notices/{id} {
