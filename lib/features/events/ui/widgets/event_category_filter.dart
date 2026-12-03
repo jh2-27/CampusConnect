@@ -43,7 +43,7 @@ class EventCategoryFilter extends StatelessWidget {
             showCheckmark: false,
             onSelected: (_) => onCategorySelected(category),
             backgroundColor: colors.background,
-            selectedColor: colors.background,
+            selectedColor: colors.muted,
             labelStyle: TextStyle(
               color: colors.primary,
               fontSize: 12,

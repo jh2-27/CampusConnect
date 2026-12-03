@@ -22,6 +22,7 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.3
 
 flutter:
   uses-material-design: true
@@ -50,6 +51,8 @@ flutter:
     - assets/images/marketplace.jpeg
     - assets/images/dcsa.webp
 
+    - assets/icon/app-icon.png
+
   fonts:
     - family: SpaceGrotesk
       fonts:
@@ -68,3 +71,11 @@ flutter:
           weight: 500
         - asset: assets/fonts/Poppins-SemiBold.ttf
           weight: 600
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/app-icon.png"
+  # Optional adaptive icon settings for modern Android:
+  adaptive_icon_background: "#000000"
+  adaptive_icon_foreground: "assets/icon/app-icon.png"
