@@ -1,4 +1,5 @@
 import 'package:group_project_repo/core/constants/event_constants.dart';
+import 'package:group_project_repo/features/auth/repositories/user_repository.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/repositories/event_repository.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
@@ -7,10 +8,12 @@ import 'package:group_project_repo/features/facilities/repositories/facility_rep
 class EventService {
   final EventRepository _eventRepository;
   final FacilityRepository _facilityRepository;
+  final UserRepository _userRepository;
 
   EventService({
     required this._eventRepository,
     required this._facilityRepository,
+    required this._userRepository,
   });
 
   Stream<List<EventModel>> watchDiscoverableEvents() {
@@ -96,30 +99,30 @@ class EventService {
     return _eventRepository.createEvent(event);
   }
 
-  Future<void> joinEvent({
-    required EventModel event,
-    required String userId,
-    int? currentParticipantCount,
-  }) async {
-    final cleanUserId = userId.trim();
-    if (cleanUserId.isEmpty) {
-      throw ArgumentError('userId cannot be empty');
-    }
+  Stream<EventModel?> watchEvent(String eventId) =>
+      _eventRepository.watchEvent(eventId);
 
-    if (event.status != EventStatus.open) {
-      throw StateError(
-        'Cannot join event "${event.title}" because status is "${event.status.value}"',
-      );
-    }
+  Future<String?> getDisplayName(String userId) async =>
+      (await _userRepository.getUserById(userId))?.displayName;
 
-    if (currentParticipantCount != null &&
-        currentParticipantCount >= event.maxParticipants) {
-      throw StateError('Event "${event.title}" is already full');
-    }
+  Future<void> joinEvent(String eventId, String userId) =>
+      _eventRepository.joinEvent(eventId: eventId, userId: userId);
 
-    await _eventRepository.joinEvent(
-      eventId: event.eventId,
-      userId: cleanUserId,
-    );
-  }
+  Future<void> leaveEvent(String eventId, String userId) =>
+      _eventRepository.leaveEvent(eventId, userId);
+
+  Future<void> rescheduleEvent(
+    String eventId,
+    String organizerId,
+    DateTime start,
+  ) => _eventRepository.rescheduleEvent(eventId, organizerId, start);
+
+  Future<void> removeParticipant(
+    String eventId,
+    String organizerId,
+    String userId,
+  ) => _eventRepository.removeParticipant(eventId, organizerId, userId);
+
+  Future<void> deleteEvent(String eventId, String organizerId) =>
+      _eventRepository.deleteEvent(eventId, organizerId);
 }

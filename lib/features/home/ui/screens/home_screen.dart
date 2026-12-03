@@ -182,6 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
             builder: (_) => EventDetailsScreen(
               event: event,
               eventService: widget.controller.eventService,
+              authService: widget.controller.authService,
             ),
           ),
         ),

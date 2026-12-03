@@ -13,6 +13,9 @@ class EventModel {
   final EventStatus status;
   final DateTime? createdAt;
   final int eventDuration;
+  final List<String> participantIds;
+
+  int get participantCount => participantIds.length;
 
   EventModel({
     required this.eventId,
@@ -26,6 +29,7 @@ class EventModel {
     required this.status,
     this.createdAt,
     required this.eventDuration,
+    this.participantIds = const [],
   });
 
   factory EventModel.fromMap(Map<String, dynamic> map, String documentId) {
@@ -67,6 +71,10 @@ class EventModel {
 
     final parsedType = EventType.fromValue(requireString('eventType'));
     final parsedStatus = EventStatus.fromValue(requireString('status'));
+    final rawParticipants = map['participantIds'];
+    if (rawParticipants != null && rawParticipants is! List) {
+      throw FormatException('Invalid participantIds in event "$documentId"');
+    }
 
     final resolvedId = (map['eventId']?.toString().trim().isNotEmpty == true)
         ? map['eventId'].toString()
@@ -84,6 +92,12 @@ class EventModel {
       status: parsedStatus,
       createdAt: parsedCreatedAt,
       eventDuration: requireInt('eventDuration'),
+      participantIds: List.unmodifiable(
+        (rawParticipants as List? ?? const [])
+            .whereType<String>()
+            .where((id) => id != map['organizerId'])
+            .toSet(),
+      ),
     );
   }
 
@@ -102,6 +116,7 @@ class EventModel {
           ? Timestamp.fromDate(createdAt!)
           : FieldValue.serverTimestamp(),
       'eventDuration': eventDuration,
+      'participantIds': participantIds,
     };
   }
 }

@@ -216,6 +216,7 @@ class _EventsScreenState extends State<EventsScreen> {
             builder: (_) => EventDetailsScreen(
               event: event,
               eventService: widget.controller.eventService,
+              authService: widget.controller.authService,
             ),
           ),
         );

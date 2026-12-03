@@ -21,6 +21,7 @@ void main() async {
   final eventService = EventService(
     eventRepository: EventRepository(),
     facilityRepository: FacilityRepository(),
+    userRepository: userRepository,
   );
 
   runApp(

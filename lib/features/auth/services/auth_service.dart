@@ -29,6 +29,8 @@ class AuthService {
   AuthService({FirebaseAuth? firebaseAuth, required this._userRepository})
     : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
+  String? get currentUserId => _firebaseAuth.currentUser?.uid;
+
   Stream<AuthSession> watchAuthSession() {
     return _firebaseAuth.authStateChanges().switchMap((firebaseUser) {
       if (firebaseUser == null) {

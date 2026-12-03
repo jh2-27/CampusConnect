@@ -63,6 +63,7 @@ class CampusConnectApp extends StatelessWidget {
           builder: (session) => CreateEventScreen(
             key: ValueKey(session.uid),
             eventService: eventService,
+            authService: authService,
             organizerId: session.uid!,
           ),
         ),

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:group_project_repo/core/constants/event_constants.dart';
+import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/events/ui/controller/create_event_controller.dart';
 import 'package:group_project_repo/features/events/ui/screens/event_details_screen.dart';
@@ -11,10 +12,12 @@ class CreateEventScreen extends StatefulWidget {
   const CreateEventScreen({
     super.key,
     required this.eventService,
+    required this.authService,
     required this.organizerId,
   });
 
   final EventService eventService;
+  final AuthService authService;
   final String organizerId;
 
   @override
@@ -93,6 +96,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
         builder: (_) => EventDetailsScreen(
           event: event,
           eventService: widget.eventService,
+          authService: widget.authService,
           facility: facility,
         ),
       ),
