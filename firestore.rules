@@ -48,6 +48,14 @@ service cloud.firestore {
         getAfter(usernamePath(data.usernameKey)).data.userId == uid;
     }
 
+    match /student_socials/{uid} {
+      allow get: if signedIn() && (me() == uid ||
+        get(friendshipPath(pair(me(), uid))).data.userIds.hasAll([me(), uid]));
+      allow create, update: if owner(uid) &&
+        request.resource.data.keys().hasOnly(['handles']) &&
+        request.resource.data.handles == getAfter(userPath(uid)).data.get('socials', null);
+    }
+
     match /usernames/{key} {
       allow get: if signedIn();
       allow create: if signedIn() && request.resource.data.keys().hasOnly(['userId']) &&
@@ -62,6 +70,7 @@ service cloud.firestore {
       allow list: if signedIn() && resource.data.senderId == me();
       allow create: if signedIn() && pendingRequest(id);
       allow update: if signedIn() && (respondToRequest(id) ||
+        (resource.data.receiverId == me() && resource.data.status == 'pending' && markRead()) ||
         (resource.data.status != 'pending' && pendingRequest(id)));
     }
 

@@ -18,13 +18,8 @@ class NotificationRepository {
       Rx.combineLatest2(
         _watchItems(invites, uid, limit),
         _watchItems(notices, uid, limit),
-        (invites, notices) => [...invites, ...notices]
-          ..sort((a, b) {
-            final byDate = (b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(
-              a.createdAt?.millisecondsSinceEpoch ?? 0,
-            );
-            return byDate == 0 ? a.id.compareTo(b.id) : byDate;
-          }),
+        (invites, notices) =>
+            [...invites, ...notices]..sort(InboxItem.newestFirst),
       );
 
   Stream<List<InboxItem>> _watchItems(

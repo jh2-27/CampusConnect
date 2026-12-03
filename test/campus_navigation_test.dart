@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:group_project_repo/core/constants/event_constants.dart';
+import 'package:group_project_repo/core/constants/friend_constants.dart';
 import 'package:group_project_repo/core/routing/app_routes.dart';
 import 'package:group_project_repo/core/routing/signed_in_scope.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
@@ -13,6 +14,7 @@ import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/friends/models/friend_requests_model.dart';
 import 'package:group_project_repo/features/friends/models/friendship_model.dart';
+import 'package:group_project_repo/features/friends/models/student_profile.dart';
 import 'package:group_project_repo/features/friends/services/friend_service.dart';
 import 'package:group_project_repo/features/friends/ui/screens/friends_tab_screen.dart';
 import 'package:group_project_repo/features/notifications/models/inbox_item.dart';
@@ -115,6 +117,90 @@ void main() {
     },
   );
 
+  testWidgets('a friend card opens socials and removal refreshes the list', (
+    tester,
+  ) async {
+    final friends = _Friends(
+      friendship: FriendshipModel(
+        friendshipId: 'friend~student',
+        userIds: ['student', 'friend'],
+      ),
+    );
+    await _mountNavigation(tester, ThemeMode.light, friends: friends);
+
+    // The search sheet can be the only subscriber before the Friends tab mounts.
+    await tester.tap(_label('Add friend'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(EditableText), 'friend');
+    await tester.tap(find.text('Search'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(ShadSheet),
+        matching: find.text('Friends'),
+      ),
+      findsOneWidget,
+    );
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Friend Tester'));
+    await tester.pumpAndSettle();
+    expect(find.text('GitHub'), findsOneWidget);
+    expect(find.text('friend-dev'), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Remove friend'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    expect(find.text('Friend Tester'), findsNothing);
+    expect(
+      find.text('Your accepted friends will appear here.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an incoming friend request opens the correct Friends section', (
+    tester,
+  ) async {
+    final friends = _Friends(
+      requests: [
+        FriendRequestModel(
+          requestId: 'friend~student',
+          senderId: 'friend',
+          receiverId: 'student',
+          status: FriendshipStatus.pending,
+          createdAt: DateTime.utc(2026, 12, 3),
+        ),
+      ],
+    );
+    await _mountNavigation(tester, ThemeMode.light, friends: friends);
+    expect(_label('Unread notifications'), findsOneWidget);
+
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Friend request'), findsOneWidget);
+    await tester.tap(find.text('Friend Tester'));
+    await tester.pumpAndSettle();
+
+    expect(_selectedIndex(tester), CampusDestination.friends.index);
+    expect(find.text('Incoming'), findsOneWidget);
+    expect(find.text('Accept'), findsOneWidget);
+    expect(find.text('Decline'), findsOneWidget);
+    expect(_label('Unread notifications'), findsNothing);
+
+    await tester.tap(find.text('Decline'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Friend request'), findsNothing);
+    expect(find.text('Open event'), findsOneWidget);
+  });
+
   testWidgets(
     'opening an invitation clears the tab badge and preserves the active tab',
     (tester) async {
@@ -153,6 +239,7 @@ Future<_Notifications> _mountNavigation(
   WidgetTester tester,
   ThemeMode mode, {
   Future<void> Function()? onSignOut,
+  _Friends? friends,
 }) async {
   tester.view.physicalSize = const Size(360, 720);
   tester.view.devicePixelRatio = 1;
@@ -166,13 +253,21 @@ Future<_Notifications> _mountNavigation(
     programName: 'Development',
   );
   final notifications = _Notifications();
-  final scope = SignedInState('student', _Friends(), _Invites(), notifications);
+  final friendService = friends ?? _Friends();
+  final scope = SignedInState(
+    'student',
+    friendService,
+    _Invites(),
+    notifications,
+  );
   final auth = _Auth();
   final events = _Events();
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     scope.dispose();
     await notifications.unread.close();
+    await friendService.changes.close();
+    await friendService.requestChanges.close();
   });
   await tester.pumpWidget(
     ShadApp(
@@ -223,15 +318,77 @@ Future<_Notifications> _mountNavigation(
 }
 
 class _Friends implements FriendService {
+  _Friends({this.friendship, this.requests = const []});
+
+  List<FriendRequestModel> requests;
+  final requestChanges = StreamController<List<FriendRequestModel>>.broadcast();
+
+  FriendshipModel? friendship;
+  final changes = StreamController<List<FriendshipModel>>.broadcast();
+  static const _profile = StudentProfile(
+    userId: 'friend',
+    username: 'friend',
+    displayName: 'Friend Tester',
+  );
+
   @override
   Stream<List<FriendRequestModel>> watchRequests(
     String uid, {
     required bool incoming,
-  }) => Stream.value(const []);
+  }) async* {
+    yield incoming ? requests : const [];
+    if (incoming) yield* requestChanges.stream;
+  }
 
   @override
-  Stream<List<FriendshipModel>> watchFriends(String uid) =>
-      Stream.value(const []);
+  Future<void> markRequestRead(FriendRequestModel request) async {
+    requests = [
+      for (final item in requests)
+        if (item.requestId != request.requestId)
+          item
+        else
+          FriendRequestModel(
+            requestId: item.requestId,
+            senderId: item.senderId,
+            receiverId: item.receiverId,
+            status: item.status,
+            createdAt: item.createdAt,
+            isRead: true,
+          ),
+    ];
+    requestChanges.add(requests);
+  }
+
+  @override
+  Future<void> decline(String uid, FriendRequestModel request) async {
+    requests = requests
+        .where((item) => item.requestId != request.requestId)
+        .toList();
+    requestChanges.add(requests);
+  }
+
+  @override
+  Stream<List<FriendshipModel>> watchFriends(String uid) async* {
+    yield [?friendship];
+    yield* changes.stream;
+  }
+
+  @override
+  Future<StudentProfile?> findByUsername(String username) async => _profile;
+
+  @override
+  Future<StudentProfile?> getStudent(String uid) async => _profile;
+
+  @override
+  Future<Map<String, String>> getSocialHandles(String uid) async => {
+    'github': 'friend-dev',
+  };
+
+  @override
+  Future<void> remove(String uid, FriendshipModel item) async {
+    friendship = null;
+    changes.add(const []);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -246,7 +403,10 @@ class _Notifications implements NotificationRepository {
   final unread = StreamController<bool>.broadcast();
 
   @override
-  Stream<bool> watchUnread(String uid) => unread.stream;
+  Stream<bool> watchUnread(String uid) async* {
+    yield false;
+    yield* unread.stream;
+  }
 
   @override
   Stream<List<InboxItem>> watchInbox(String uid, int limit) => Stream.value([

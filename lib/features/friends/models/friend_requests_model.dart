@@ -7,6 +7,7 @@ class FriendRequestModel {
   final String receiverId;
   final FriendshipStatus status;
   final DateTime? createdAt;
+  final bool isRead;
 
   FriendRequestModel({
     required this.requestId,
@@ -14,6 +15,7 @@ class FriendRequestModel {
     required this.receiverId,
     required this.status,
     this.createdAt,
+    this.isRead = false,
   });
 
   factory FriendRequestModel.fromMap(
@@ -50,6 +52,7 @@ class FriendRequestModel {
       receiverId: requireString('receiverId'),
       status: parsedStatus,
       createdAt: parsedCreatedAt,
+      isRead: map['readAt'] != null,
     );
   }
 

@@ -13,6 +13,7 @@ function value(data) {
   if (data === null) return { nullValue: null };
   if (data instanceof Date) return { timestampValue: data.toISOString() };
   if (Array.isArray(data)) return { arrayValue: { values: data.map(value) } };
+  if (typeof data === 'object') return { mapValue: { fields: fields(data) } };
   if (typeof data === 'boolean') return { booleanValue: data };
   if (typeof data === 'number') return { integerValue: String(data) };
   return { stringValue: data };
@@ -89,12 +90,25 @@ test('social records enforce ownership and permit the full event workflow', asyn
   }, ['createdAt'])]);
   await query(guest.token, 'friend_requests', 'receiverId', guest.uid);
   await run(other.token, '/' + requestPath, undefined, 403);
+  const readRequest = write(requestPath, {}, ['readAt'], []);
+  await commit(host.token, [readRequest], 403);
+  await commit(other.token, [readRequest], 403);
+  await commit(guest.token, [readRequest]);
   const acceptance = write(requestPath, { status: 'accepted' }, [], ['status']);
   await commit(host.token, [acceptance], 403);
   await commit(guest.token, [
     acceptance,
     write(friendshipPath, { friendshipId: pair, requestId: pair, userIds: [host.uid, guest.uid] }, ['createdAt']),
   ]);
+
+  const socialsPath = 'student_socials/' + host.uid;
+  await commit(host.token, [
+    write('users/' + host.uid, { socials: { github: 'organizer-dev' } }, [], ['socials']),
+    write(socialsPath, { handles: { github: 'organizer-dev' } }),
+  ]);
+  await run(guest.token, '/' + socialsPath);
+  await run(other.token, '/' + socialsPath, undefined, 403);
+  await commit(guest.token, [write(socialsPath, { handles: { github: 'edited' } })], 403);
 
   const eventId = 'rules-' + Date.now();
   const eventPath = 'events/' + eventId;
@@ -170,4 +184,6 @@ test('social records enforce ownership and permit the full event workflow', asyn
     remove(member),
     write(schedule, { eventIds: [], updatedEventId: eventId }),
   ]);
+  await commit(guest.token, [remove(friendshipPath)]);
+  await run(guest.token, '/' + socialsPath, undefined, 403);
 });

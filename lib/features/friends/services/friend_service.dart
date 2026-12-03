@@ -24,8 +24,14 @@ class FriendService {
 
   Future<StudentProfile?> getStudent(String uid) => _users.getStudent(uid);
 
+  Future<Map<String, String>> getSocialHandles(String uid) =>
+      _users.getSocialHandles(uid);
+
   Future<void> publishProfile(UserModel profile, {String? username}) =>
       _users.publishStudent(profile, username: username);
+
+  Future<void> markRequestRead(FriendRequestModel request) =>
+      _friends.markRequestRead(request);
 
   Future<void> send(String uid, String recipient) =>
       _friends.send(uid, recipient);

@@ -64,6 +64,23 @@ class FriendRepository {
     });
   }
 
+  Future<void> markRequestRead(FriendRequestModel request) =>
+      _firestore.runTransaction((transaction) async {
+        final ref = _requests.doc(request.requestId);
+        final current = (await transaction.get(ref)).data();
+        final createdAt = request.createdAt;
+        if (current == null ||
+            current['senderId'] != request.senderId ||
+            current['receiverId'] != request.receiverId ||
+            current['status'] != 'pending' ||
+            current['readAt'] != null ||
+            (createdAt != null &&
+                current['createdAt'] != Timestamp.fromDate(createdAt))) {
+          return;
+        }
+        transaction.update(ref, {'readAt': FieldValue.serverTimestamp()});
+      });
+
   Future<void> respond(String uid, FriendRequestModel request, String status) =>
       _firestore.runTransaction((transaction) async {
         final ref = _requests.doc(request.requestId);

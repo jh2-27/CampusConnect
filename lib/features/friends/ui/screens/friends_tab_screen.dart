@@ -23,7 +23,6 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
   final _profiles = <String, Future<StudentProfile?>>{};
   final _pending = <String>{};
   String? _actionError;
-  String _selectedTab = 'friends';
 
   Future<void> _run(String id, Future<void> Function() action) async {
     if (_pending.contains(id)) return;
@@ -117,38 +116,42 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
                     }
                     final data = snapshot.data;
                     if (data == null) return const ShadProgress();
-                    return ShadTabs<String>(
-                      value: _selectedTab,
-                      scrollable: true,
-                      onChanged: (tab) => setState(() => _selectedTab = tab),
-                      tabs: [
-                        ShadTab(
-                          value: 'friends',
-                          content: Column(
-                            children: [
-                              if (data.friends.isEmpty)
-                                const Text(
-                                  'Your accepted friends will appear here.',
-                                ),
-                              for (final friend in data.friends)
-                                _friend(state, friend),
-                            ],
+                    return ValueListenableBuilder(
+                      valueListenable: state.friendsSection,
+                      builder: (context, section, _) => ShadTabs<FriendsSection>(
+                        value: section,
+                        scrollable: true,
+                        onChanged: (section) =>
+                            state.friendsSection.value = section,
+                        tabs: [
+                          ShadTab(
+                            value: FriendsSection.friends,
+                            content: Column(
+                              children: [
+                                if (data.friends.isEmpty)
+                                  const Text(
+                                    'Your accepted friends will appear here.',
+                                  ),
+                                for (final friend in data.friends)
+                                  _friend(state, friend),
+                              ],
+                            ),
+                            child: const Text('My friends'),
                           ),
-                          child: const Text('My friends'),
-                        ),
-                        ShadTab(
-                          value: 'requests',
-                          content: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _requests(state, data.incoming, incoming: true),
-                              const SizedBox(height: 16),
-                              _requests(state, data.sent, incoming: false),
-                            ],
+                          ShadTab(
+                            value: FriendsSection.requests,
+                            content: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _requests(state, data.incoming, incoming: true),
+                                const SizedBox(height: 16),
+                                _requests(state, data.sent, incoming: false),
+                              ],
+                            ),
+                            child: const Text('Requests'),
                           ),
-                          child: const Text('Requests'),
-                        ),
-                      ],
+                        ],
+                      ),
                     );
                   },
                 ),
@@ -160,16 +163,95 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
     );
   }
 
-  Widget _card(SignedInState state, String uid, Widget actions) => Padding(
+  Widget _card(
+    SignedInState state,
+    String uid,
+    Widget actions, {
+    Key? key,
+    void Function(StudentProfile?)? onTap,
+  }) => Padding(
+    key: key,
     padding: const EdgeInsets.only(bottom: 8),
     child: ShadCard(
+      padding: onTap == null ? null : EdgeInsets.zero,
       child: FutureBuilder<StudentProfile?>(
         future: _profiles.putIfAbsent(uid, () => state.friends.getStudent(uid)),
-        builder: (context, snapshot) =>
-            StudentRow(student: snapshot.data, trailing: actions),
+        builder: (context, snapshot) {
+          final row = StudentRow(student: snapshot.data, trailing: actions);
+          if (onTap == null) return row;
+          return Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: () => onTap(snapshot.data),
+              child: Padding(padding: const EdgeInsets.all(16), child: row),
+            ),
+          );
+        },
       ),
     ),
   );
+
+  void _showSocialHandles(
+    SignedInState state,
+    String uid,
+    StudentProfile? student,
+  ) {
+    final handles = state.friends.getSocialHandles(uid);
+    showShadDialog<void>(
+      context: context,
+      builder: (context) => ShadDialog(
+        title: Text(student?.displayName ?? 'Social handles'),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (student != null)
+              Text(
+                '@${student.username}',
+                style: ShadTheme.of(context).textTheme.muted,
+              ),
+            const SizedBox(height: 12),
+            FutureBuilder<Map<String, String>>(
+              future: handles,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Text('Could not load social handles.');
+                }
+                final data = snapshot.data;
+                if (data == null) return const ShadProgress();
+                if (data.isEmpty) {
+                  return const Text(
+                    'This friend has not shared any social handles.',
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final entry in data.entries)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(switch (entry.key) {
+                              'instagram' => 'Instagram',
+                              'github' => 'GitHub',
+                              'discord' => 'Discord',
+                              _ => entry.key,
+                            }, style: ShadTheme.of(context).textTheme.muted),
+                            SelectableText(entry.value),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Widget _friend(SignedInState state, FriendshipModel friend) {
     final uid = friend.userIds.firstWhere(
@@ -211,6 +293,8 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
               },
         child: const Text('Remove friend'),
       ),
+      key: ValueKey(friend.friendshipId),
+      onTap: (student) => _showSocialHandles(state, uid, student),
     );
   }
 

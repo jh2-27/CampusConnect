@@ -39,13 +39,8 @@ class FriendshipModel {
       parsedCreatedAt = rawCreatedAt;
     }
 
-    final resolvedId =
-        (map['friendshipId']?.toString().trim().isNotEmpty == true)
-        ? map['friendshipId'].toString()
-        : documentId;
-
     return FriendshipModel(
-      friendshipId: resolvedId,
+      friendshipId: documentId,
       userIds: requireUserIds('userIds'),
       createdAt: parsedCreatedAt,
     );

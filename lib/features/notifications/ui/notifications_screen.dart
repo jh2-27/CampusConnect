@@ -5,9 +5,11 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../core/routing/signed_in_scope.dart';
 import '../../../core/widgets/navigation/campus_app_bar.dart';
+import '../../../core/widgets/navigation/campus_bottom_nav_bar.dart';
 import '../../auth/services/auth_service.dart';
 import '../../events/services/event_service.dart';
 import '../../events/ui/screens/event_details_screen.dart';
+import '../../friends/models/student_profile.dart';
 import '../models/inbox_item.dart';
 
 class NotificationsScreen extends StatefulWidget {
@@ -29,6 +31,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   int _visible = _pageSize;
   SignedInState? _state;
   Stream<List<InboxItem>>? _items;
+  final _senders = <String, Future<StudentProfile?>>{};
   bool _opening = false;
   String? _error;
 
@@ -38,15 +41,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final current = SignedInScope.of(context);
     if (_state != current) {
       _state = current;
-      _items = current.notifications.watchInbox(current.userId, _limit);
+      _senders.clear();
+      _items = current.watchInbox(_limit);
     }
   }
 
   Future<void> _open(InboxItem item) async {
     if (_opening) return;
-    _opening = true;
     setState(() => _error = null);
     unawaited(_markRead(item));
+    if (item.friendRequest != null) {
+      _state!.friendsSection.value = FriendsSection.requests;
+      CampusBottomNavBar.select(context, CampusDestination.friends);
+      return;
+    }
+    _opening = true;
     try {
       await Navigator.of(context).push(
         MaterialPageRoute<void>(
@@ -65,7 +74,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<void> _markRead(InboxItem item) async {
     try {
-      await _state!.notifications.markRead(item);
+      await _state!.markInboxItemRead(item);
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Could not mark this notification as read.');
@@ -80,6 +89,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   }
 
   String _message(BuildContext context, InboxItem item) {
+    if (item.friendRequest != null) return 'Open Friends to accept or decline.';
     if (item.isInvite) {
       return switch (item.status) {
         'accepted' => 'You joined this event.',
@@ -130,12 +140,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         hasScrollBody: false,
         child: Center(
           child: ShadButton.outline(
-            onPressed: () => setState(
-              () => _items = _state!.notifications.watchInbox(
-                _state!.userId,
-                _limit,
-              ),
-            ),
+            onPressed: () =>
+                setState(() => _items = _state!.watchInbox(_limit)),
             child: const Text('Retry loading notifications'),
           ),
         ),
@@ -155,7 +161,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           child: Padding(
             padding: EdgeInsets.all(16),
             child: Text(
-              'Event invitations and updates will appear here.',
+              'Friend requests, event invitations, and updates will appear here.',
               textAlign: TextAlign.center,
             ),
           ),
@@ -166,7 +172,10 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     final canLoadMore =
         data.length > _visible ||
         (data.where((item) => item.isInvite).length >= _limit) ||
-        (data.where((item) => !item.isInvite).length >= _limit);
+        (data
+                .where((item) => !item.isInvite && item.friendRequest == null)
+                .length >=
+            _limit);
     return SliverPadding(
       padding: const EdgeInsets.all(16),
       sliver: SliverList.list(
@@ -179,38 +188,66 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           for (final item in visible)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: ShadCard(
-                key: ValueKey(item.id),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      children: [
-                        ShadBadge.secondary(
-                          child: Text(
-                            item.isInvite ? 'Invitation' : 'Event update',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: item.friendRequest == null ? null : () => _open(item),
+                child: ShadCard(
+                  key: ValueKey((
+                    item.id,
+                    item.isInvite,
+                    item.friendRequest != null,
+                  )),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          ShadBadge.secondary(
+                            child: Text(
+                              item.friendRequest != null
+                                  ? 'Friend request'
+                                  : item.isInvite
+                                  ? 'Invitation'
+                                  : 'Event update',
+                            ),
                           ),
-                        ),
-                        if (!item.isRead)
-                          const ShadBadge.outline(child: Text('Unread')),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(item.title, style: theme.textTheme.h4),
-                    Text(_message(context, item)),
-                    if (item.createdAt != null)
-                      Text(
-                        _formatDate(context, item.createdAt!),
-                        style: theme.textTheme.muted,
+                          if (!item.isRead)
+                            const ShadBadge.outline(child: Text('Unread')),
+                        ],
                       ),
-                    const SizedBox(height: 10),
-                    ShadButton.outline(
-                      onPressed: () => _open(item),
-                      child: const Text('Open event'),
-                    ),
-                  ],
+                      const SizedBox(height: 8),
+                      if (item.friendRequest != null)
+                        FutureBuilder<StudentProfile?>(
+                          future: _senders.putIfAbsent(
+                            item.senderId,
+                            () => _state!.friends.getStudent(item.senderId),
+                          ),
+                          builder: (context, sender) => Text(
+                            sender.data?.displayName ?? item.title,
+                            style: theme.textTheme.h4,
+                          ),
+                        )
+                      else
+                        Text(item.title, style: theme.textTheme.h4),
+                      Text(_message(context, item)),
+                      if (item.createdAt != null)
+                        Text(
+                          _formatDate(context, item.createdAt!),
+                          style: theme.textTheme.muted,
+                        ),
+                      const SizedBox(height: 10),
+                      ShadButton.outline(
+                        onPressed: () => _open(item),
+                        child: Text(
+                          item.friendRequest != null
+                              ? 'Open request'
+                              : 'Open event',
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -222,10 +259,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       _visible += _pageSize;
                       if (_visible > _limit) {
                         _limit = _visible;
-                        _items = _state!.notifications.watchInbox(
-                          _state!.userId,
-                          _limit,
-                        );
+                        _items = _state!.watchInbox(_limit);
                       }
                     }),
               child: const Text('Load older notifications'),

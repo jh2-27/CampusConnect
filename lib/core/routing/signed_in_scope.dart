@@ -4,7 +4,10 @@ import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart' show ScaffoldMessenger, SnackBar;
 import 'package:rxdart/rxdart.dart';
 
+import '../constants/friend_constants.dart';
 import '../../features/friends/models/friend_connections.dart';
+import '../../features/friends/models/friend_requests_model.dart';
+import '../../features/notifications/models/inbox_item.dart';
 import '../../features/auth/models/user_model.dart';
 import '../../features/friends/services/friend_service.dart';
 import '../../features/notifications/repositories/invite_repository.dart';
@@ -53,26 +56,69 @@ class SignedInScope extends InheritedWidget {
       state != oldWidget.state || profile != oldWidget.profile;
 }
 
+enum FriendsSection { friends, requests }
+
 class SignedInState {
   SignedInState(this.userId, this.friends, this.invites, this.notifications) {
-    _unreadSubscription = notifications
-        .watchUnread(userId)
-        .listen(
-          (value) => unread.value = value,
-          onError: (Object _) => unread.value = false,
-        );
+    _incomingSubscription = _incomingRequests.connect();
+    _unreadSubscription = Rx.combineLatest2(
+      notifications.watchUnread(userId).onErrorReturn(false),
+      _incomingRequests
+          .map(
+            (requests) => requests.any(
+              (request) =>
+                  request.status == FriendshipStatus.pending && !request.isRead,
+            ),
+          )
+          .onErrorReturn(false),
+      (events, requests) => events || requests,
+    ).listen((value) => unread.value = value);
   }
 
   final String userId;
   final FriendService friends;
   final InviteRepository invites;
   final NotificationRepository notifications;
-  late final connections = Rx.combineLatest3(
-    friends.watchRequests(userId, incoming: true),
-    friends.watchRequests(userId, incoming: false),
-    friends.watchFriends(userId),
-    FriendConnections.new,
-  ).shareReplay(maxSize: 1);
+  late final _incomingRequests = friends
+      .watchRequests(userId, incoming: true)
+      .publishReplay(maxSize: 1);
+  late final StreamSubscription<List<FriendRequestModel>> _incomingSubscription;
+
+  StreamSubscription<FriendConnections>? _connectionsSubscription;
+  late final Stream<FriendConnections> connections = _connectFriends();
+
+  Stream<FriendConnections> _connectFriends() {
+    final stream = Rx.combineLatest3(
+      _incomingRequests,
+      friends.watchRequests(userId, incoming: false),
+      friends.watchFriends(userId),
+      FriendConnections.new,
+    ).publishReplay(maxSize: 1);
+    // Keep the Firestore listeners alive when the friend search sheet closes.
+    _connectionsSubscription = stream.connect();
+    return stream;
+  }
+
+  Stream<List<InboxItem>> watchInbox(int limit) => Rx.combineLatest2(
+    notifications.watchInbox(userId, limit),
+    _incomingRequests,
+    (events, requests) => [
+      ...events,
+      for (final request in requests)
+        if (request.status == FriendshipStatus.pending)
+          InboxItem.request(request),
+    ]..sort(InboxItem.newestFirst),
+  );
+
+  Future<void> markInboxItemRead(InboxItem item) {
+    final request = item.friendRequest;
+    if (request != null) {
+      return item.isRead ? Future.value() : friends.markRequestRead(request);
+    }
+    return notifications.markRead(item);
+  }
+
+  final friendsSection = ValueNotifier(FriendsSection.friends);
   final unread = ValueNotifier(false);
   final tab = ValueNotifier(CampusDestination.home);
   final profileError = ValueNotifier<String?>(null);
@@ -97,7 +143,10 @@ class SignedInState {
   void dispose() {
     _disposed = true;
     unawaited(_unreadSubscription.cancel());
+    unawaited(_connectionsSubscription?.cancel());
+    unawaited(_incomingSubscription.cancel());
     unread.dispose();
+    friendsSection.dispose();
     tab.dispose();
     profileError.dispose();
   }
