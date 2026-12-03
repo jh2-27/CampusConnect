@@ -1,6 +1,7 @@
 import 'package:group_project_repo/core/constants/event_constants.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/repositories/event_repository.dart';
+import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/facilities/repositories/facility_repository.dart';
 
 class EventService {
@@ -12,8 +13,8 @@ class EventService {
     required this._facilityRepository,
   });
 
-  Stream<List<EventModel>> watchOpenEvents() {
-    return _eventRepository.watchOpenEvents();
+  Stream<List<EventModel>> watchDiscoverableEvents() {
+    return _eventRepository.watchDiscoverableEvents();
   }
 
   Stream<List<EventModel>> watchEventsByOrganizer(String organizerId) {
@@ -21,10 +22,18 @@ class EventService {
   }
 
   Future<String?> getEventLocation(String facilityId) async {
-    return (await _facilityRepository.getFacilityById(facilityId))?.name;
+    return (await getEventFacility(facilityId))?.name;
   }
 
-  Future<String> createEvent({
+  Future<FacilityModel?> getEventFacility(String facilityId) =>
+      _facilityRepository.getFacilityById(facilityId);
+
+  Future<List<FacilityModel>> getActiveFacilities() async {
+    final facilities = await _facilityRepository.getAllFacilities();
+    return facilities..sort((a, b) => a.name.compareTo(b.name));
+  }
+
+  Future<EventModel> createEvent({
     required String title,
     required String description,
     required String organizerId,
@@ -65,6 +74,9 @@ class EventService {
     }
     if (!facility.isActive) {
       throw StateError('Facility "${facility.name}" is currently inactive');
+    }
+    if (!startAt.isAfter(DateTime.now())) {
+      throw ArgumentError('Choose a date and time in the future.');
     }
 
     final event = EventModel(

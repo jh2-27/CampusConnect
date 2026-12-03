@@ -3,6 +3,7 @@ import 'package:group_project_repo/features/auth/ui/screens/onboarding_screen.da
 import 'package:group_project_repo/features/home/ui/screens/home_screen.dart';
 import 'package:group_project_repo/features/home/ui/controller/home_controller.dart';
 import 'package:group_project_repo/features/events/ui/screens/events_screen.dart';
+import 'package:group_project_repo/features/events/ui/screens/create_event_screen.dart';
 import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/facilities/ui/screens/facilities_tab_screen.dart';
 import 'package:group_project_repo/features/friends/ui/screens/friends_tab_screen.dart';
@@ -50,11 +51,28 @@ class CampusConnectApp extends StatelessWidget {
         AppRoutes.events: (_) => _AuthGate(
           authService: authService,
           builder: (session) => EventsScreen(
-            controller: EventsController(authService: authService),
+            controller: EventsController(
+              authService: authService,
+              eventService: eventService,
+            ),
             profileImageUrl: session.profile?.photoUrl,
           ),
         ),
-        AppRoutes.facilities: (_) => const FacilitiesTabScreen(),
+        AppRoutes.createEvent: (_) => _AuthGate(
+          authService: authService,
+          builder: (session) => CreateEventScreen(
+            key: ValueKey(session.uid),
+            eventService: eventService,
+            organizerId: session.uid!,
+          ),
+        ),
+        AppRoutes.facilities: (_) => _AuthGate(
+          authService: authService,
+          builder: (session) => FacilitiesTabScreen(
+            authService: authService,
+            profileImageUrl: session.profile?.photoUrl,
+          ),
+        ),
         AppRoutes.friends: (_) => const FriendsTabScreen(),
       },
       home: _AuthGate(authService: authService, builder: _buildHome),

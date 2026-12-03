@@ -1,3 +1,4 @@
+import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
@@ -15,8 +16,10 @@ class FacilityDetailsScreen extends StatelessWidget {
     final colors = ShadTheme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('CampusConnect')),
+      floatingActionButton: const CreateEventButton(),
+      appBar: AppBar(title: Text(facility.name)),
       body: ListView(
+        padding: const EdgeInsets.only(bottom: 68),
         children: [
           FacilityImage(facility: facility, height: 240),
           Padding(

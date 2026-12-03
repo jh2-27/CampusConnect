@@ -37,7 +37,17 @@ flutter:
     - assets/images/campusconnect-logo.svg
     - assets/images/cropped-campusconnect-transparentbg.svg
     - assets/images/esports-facility.jpg
-
+    - assets/images/babcock-field.jpg
+    - assets/images/campus-fieldhouse.jpeg
+    - assets/images/campus-icecenter.jpg
+    - assets/images/dc-eats.jpg
+    - assets/images/flex.jpg
+    - assets/images/gymnasium.jpeg
+    - assets/images/kinsmen-stadium.jpg
+    - assets/images/vasos-field.jpeg
+    - assets/images/library.png
+    - assets/images/marketplace.jpeg
+    - assets/images/dcsa.webp
 
   fonts:
     - family: SpaceGrotesk

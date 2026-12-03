@@ -82,7 +82,9 @@ class EventCard extends StatelessWidget {
                   ),
                   _EventCardDetail(
                     icon: Icons.people_outline_rounded,
-                    label: 'Up to ${event.maxParticipants} people',
+                    label: event.status == EventStatus.full
+                        ? 'Event full'
+                        : 'Up to ${event.maxParticipants} people',
                   ),
                 ],
               ),

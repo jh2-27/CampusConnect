@@ -1,9 +1,11 @@
+import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/core/routing/app_routes.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/ui/screens/event_details_screen.dart';
+import 'package:group_project_repo/features/events/ui/widgets/event_card.dart';
 import 'package:group_project_repo/features/home/ui/controller/home_controller.dart';
 import 'package:group_project_repo/features/profile/ui/screens/profile_screen.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final colorScheme = ShadTheme.of(context).colorScheme;
 
     return Scaffold(
+      floatingActionButton: const CreateEventButton(),
       body: CustomScrollView(
         slivers: [
           CampusAppBar(
@@ -59,7 +62,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
             sliver: SliverList.list(
               children: [
                 Text('My Events', style: AppTheme.headingLarge(context)),
@@ -142,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         for (final event in _showAll ? ordered : ordered.take(_previewCount))
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: 12),
             child: _buildEvent(context, event),
           ),
         if (events.length > _previewCount)
@@ -163,32 +166,59 @@ class _HomeScreenState extends State<HomeScreen> {
       TimeOfDay.fromDateTime(start),
       alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
     );
+    final metadataStyle = AppTheme.caption(context)
+        .copyWith(color: colors.mutedForeground);
 
     return Material(
-      color: colors.muted,
-      borderRadius: BorderRadius.circular(16),
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.border),
+      ),
       clipBehavior: Clip.antiAlias,
-      child: ListTile(
-        leading: Icon(Icons.event_outlined, color: colors.foreground),
-        title: Text(event.title, style: AppTheme.body(context)),
-        subtitle: FutureBuilder<String?>(
-          key: ValueKey(event.facilityId),
-          future: _locations.putIfAbsent(
-            event.facilityId,
-            () => widget.controller.eventService.getEventLocation(
-              event.facilityId,
-            ),
-          ),
-          builder: (context, snapshot) => Text(
-            ['$date · $time', if (snapshot.hasData) snapshot.data!].join('\n'),
-            style: AppTheme.caption(context)
-                .copyWith(color: colors.mutedForeground),
-          ),
-        ),
-        trailing: Icon(Icons.chevron_right, color: colors.mutedForeground),
+      child: InkWell(
         onTap: () => Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => EventDetailsScreen(event: event),
+            builder: (_) => EventDetailsScreen(
+              event: event,
+              eventService: widget.controller.eventService,
+            ),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(child: EventTypeBadge(type: event.eventType)),
+                  Icon(Icons.chevron_right, color: colors.mutedForeground),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Text(event.title, style: AppTheme.headingSmall(context)),
+              const SizedBox(height: 8),
+              Text('$date · $time', style: metadataStyle),
+              FutureBuilder<String?>(
+                key: ValueKey(event.facilityId),
+                future: _locations.putIfAbsent(
+                  event.facilityId,
+                  () => widget.controller.eventService.getEventLocation(
+                    event.facilityId,
+                  ),
+                ),
+                builder: (context, snapshot) {
+                  final location = snapshot.data;
+                  if (location == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(location, style: metadataStyle),
+                  );
+                },
+              ),
+            ],
           ),
         ),
       ),

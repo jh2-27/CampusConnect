@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:group_project_repo/core/constants/event_constants.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
@@ -14,10 +16,10 @@ class EventRepository {
   CollectionReference get _participantsRef =>
       _firestore.collection('event_participants');
 
-  Future<String> createEvent(EventModel event) async {
+  Future<EventModel> createEvent(EventModel event) async {
     final docRef = _eventsRef.doc();
     final eventToSave = EventModel(
-      eventId: event.eventId.trim().isNotEmpty ? event.eventId : docRef.id,
+      eventId: docRef.id,
       title: event.title,
       description: event.description,
       organizerId: event.organizerId,
@@ -26,19 +28,21 @@ class EventRepository {
       eventType: event.eventType,
       maxParticipants: event.maxParticipants,
       status: event.status,
+      createdAt: event.createdAt,
       eventDuration: event.eventDuration,
     );
 
     await docRef.set(eventToSave.toMap());
-    return docRef.id;
+    return eventToSave;
   }
 
-  Stream<List<EventModel>> watchOpenEvents() {
+  Stream<List<EventModel>> watchDiscoverableEvents() {
     return _watchEvents(
-      _eventsRef
-          .where('status', isEqualTo: EventStatus.open.value)
-          .orderBy('startAt'),
-    );
+      _eventsRef.where(
+        'status',
+        whereIn: [EventStatus.open.value, EventStatus.full.value],
+      ),
+    ).map((events) => events..sort((a, b) => a.startAt.compareTo(b.startAt)));
   }
 
   Stream<List<EventModel>> watchEventsByOrganizer(String organizerId) {
@@ -49,15 +53,27 @@ class EventRepository {
 
   Stream<List<EventModel>> _watchEvents(Query query) {
     return query.snapshots().map((snapshot) {
-      return snapshot.docs.map((doc) {
-        final rawData = doc.data();
-        if (rawData is! Map<String, dynamic>) {
-          throw FormatException(
-            'Expected Map<String, dynamic> for event "${doc.id}", got ${rawData.runtimeType}',
+      final events = <EventModel>[];
+      for (final doc in snapshot.docs) {
+        try {
+          final rawData = doc.data();
+          if (rawData is! Map<String, dynamic>) {
+            throw FormatException('Invalid data for event "${doc.id}".');
+          }
+          events.add(EventModel.fromMap(rawData, doc.id));
+        } on FormatException catch (error, stackTrace) {
+          developer.log(
+            'Skipping malformed event ${doc.id}',
+            name: 'EventRepository',
+            error: error,
+            stackTrace: stackTrace,
           );
         }
-        return EventModel.fromMap(rawData, doc.id);
-      }).toList();
+      }
+      if (events.isEmpty && snapshot.docs.isNotEmpty) {
+        throw const FormatException('None of the saved events could be read.');
+      }
+      return events;
     });
   }
 

@@ -1,14 +1,25 @@
+import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
+import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
+import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/facilities/repositories/facility_repository.dart';
 import 'package:group_project_repo/features/facilities/services/facility_service.dart';
 import 'package:group_project_repo/features/facilities/ui/screens/facility_details_screen.dart';
 import 'package:group_project_repo/features/facilities/ui/widgets/facility_card.dart';
+import 'package:group_project_repo/features/profile/ui/screens/profile_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 class FacilitiesTabScreen extends StatefulWidget {
-  const FacilitiesTabScreen({super.key});
+  const FacilitiesTabScreen({
+    super.key,
+    required this.authService,
+    this.profileImageUrl,
+  });
+
+  final AuthService authService;
+  final String? profileImageUrl;
 
   @override
   State<FacilitiesTabScreen> createState() => _FacilitiesTabScreenState();
@@ -31,19 +42,43 @@ class _FacilitiesTabScreenState extends State<FacilitiesTabScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Back to Home',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: const Text('CampusConnect'),
+      floatingActionButton: const CreateEventButton(),
+      body: CustomScrollView(
+        slivers: [
+          CampusAppBar(
+            profileImageUrl: widget.profileImageUrl,
+            onProfilePressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ProfileScreen(authService: widget.authService),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Text(
+                'Explore Facilities',
+                style: AppTheme.headingLarge(context),
+              ),
+            ),
+          ),
+          _buildFacilities(),
+        ],
       ),
-      body: FutureBuilder<List<FacilityModel>>(
-        future: _facilities,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
+      bottomNavigationBar: const CampusBottomNavBar(
+        selectedDestination: CampusDestination.facilities,
+      ),
+    );
+  }
+
+  Widget _buildFacilities() {
+    return FutureBuilder<List<FacilityModel>>(
+      future: _facilities,
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -52,24 +87,32 @@ class _FacilitiesTabScreenState extends State<FacilitiesTabScreen> {
                   TextButton(onPressed: _retry, child: const Text('Try again')),
                 ],
               ),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
+            ),
+          );
+        }
+        if (!snapshot.hasData) {
+          return const SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
 
-          final facilities = snapshot.data!;
-          if (facilities.isEmpty) {
-            return Center(
+        final facilities = snapshot.data!;
+        if (facilities.isEmpty) {
+          return SliverFillRemaining(
+            hasScrollBody: false,
+            child: Center(
               child: Text(
                 'No facilities available yet.',
                 style: AppTheme.body(context),
               ),
-            );
-          }
+            ),
+          );
+        }
 
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
+        return SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
+          sliver: SliverList.separated(
             itemCount: facilities.length,
             itemBuilder: (context, index) {
               final facility = facilities[index];
@@ -83,12 +126,9 @@ class _FacilitiesTabScreenState extends State<FacilitiesTabScreen> {
               );
             },
             separatorBuilder: (context, index) => const SizedBox(height: 12),
-          );
-        },
-      ),
-      bottomNavigationBar: const CampusBottomNavBar(
-        selectedDestination: CampusDestination.facilities,
-      ),
+          ),
+        );
+      },
     );
   }
 }

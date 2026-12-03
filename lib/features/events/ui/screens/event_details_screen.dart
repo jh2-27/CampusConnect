@@ -1,95 +1,119 @@
+import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
+import 'package:group_project_repo/features/facilities/models/facility_model.dart';
+import 'package:group_project_repo/features/facilities/ui/widgets/facility_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../../core/constants/event_constants.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/widgets/navigation/campus_app_bar.dart';
 import '../../../../core/widgets/navigation/campus_bottom_nav_bar.dart';
 import '../../models/event_model.dart';
+import '../../services/event_service.dart';
 import '../widgets/event_card.dart';
 
-class EventDetailsScreen extends StatelessWidget {
-  const EventDetailsScreen({super.key, required this.event});
+class EventDetailsScreen extends StatefulWidget {
+  const EventDetailsScreen({
+    super.key,
+    required this.event,
+    required this.eventService,
+    this.facility,
+  });
 
   final EventModel event;
+  final EventService eventService;
+  final FacilityModel? facility;
+
+  @override
+  State<EventDetailsScreen> createState() => _EventDetailsScreenState();
+}
+
+class _EventDetailsScreenState extends State<EventDetailsScreen> {
+  late final Future<FacilityModel?>? _facility = widget.facility == null
+      ? widget.eventService.getEventFacility(widget.event.facilityId)
+      : null;
 
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
+    final event = widget.event;
 
     return Scaffold(
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: const Text('Event Detail'),
+      ),
+      floatingActionButton: const CreateEventButton(),
       backgroundColor: colors.background,
-      body: CustomScrollView(
-        slivers: [
-          const CampusAppBar(),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            sliver: SliverList(
-              delegate: SliverChildListDelegate([
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text('All activities'),
-                  ),
+      body: FutureBuilder<FacilityModel?>(
+        future: _facility,
+        initialData: widget.facility,
+        builder: (context, snapshot) {
+          final facility = snapshot.data;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 88),
+            children: [
+              _EventSummary(event: event, facility: facility),
+              const SizedBox(height: 24),
+              Text(
+                'About this activity',
+                style: AppTheme.headingSmall(context).copyWith(
+                  color: colors.foreground,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 8),
-                _EventSummary(event: event),
-                const SizedBox(height: 24),
-                Text(
-                  'About this activity',
-                  style: AppTheme.headingSmall(context).copyWith(
-                    color: colors.foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                event.description.isEmpty
+                    ? 'No description has been added for this activity yet.'
+                    : event.description,
+                style: AppTheme.body(context).copyWith(
+                  color: colors.foreground.withValues(alpha: 0.75),
+                  height: 1.6,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  event.description.isEmpty
-                      ? 'No description has been added for this activity yet.'
-                      : event.description,
-                  style: AppTheme.body(context).copyWith(
-                    color: colors.foreground.withValues(alpha: 0.75),
-                    height: 1.6,
-                  ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                'Event information',
+                style: AppTheme.headingSmall(context).copyWith(
+                  color: colors.foreground,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(height: 24),
-                Text(
-                  'Event information',
-                  style: AppTheme.headingSmall(context).copyWith(
-                    color: colors.foreground,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _InformationTile(
-                  icon: Icons.calendar_month_outlined,
-                  title: 'Date and time',
-                  value: _formatDateTime(event.startAt),
-                ),
+              ),
+              const SizedBox(height: 12),
+              _InformationTile(
+                icon: Icons.calendar_month_outlined,
+                title: 'Date and time',
+                value: _formatDateTime(event.startAt),
+              ),
+              if (facility != null) ...[
                 const SizedBox(height: 10),
                 _InformationTile(
-                  icon: Icons.timer_outlined,
-                  title: 'Duration',
-                  value: _formatDuration(event.eventDuration),
+                  icon: Icons.location_on_outlined,
+                  title: 'Facility',
+                  value: facility.name,
                 ),
-                const SizedBox(height: 10),
-                _InformationTile(
-                  icon: Icons.groups_outlined,
-                  title: 'Group size',
-                  value: 'Up to ${event.maxParticipants} participants',
-                ),
-                const SizedBox(height: 10),
-                _InformationTile(
-                  icon: Icons.check_circle_outline_rounded,
-                  title: 'Availability',
-                  value: _statusLabel(event.status),
-                ),
-              ]),
-            ),
-          ),
-        ],
+              ],
+              const SizedBox(height: 10),
+              _InformationTile(
+                icon: Icons.timer_outlined,
+                title: 'Duration',
+                value: _formatDuration(event.eventDuration),
+              ),
+              const SizedBox(height: 10),
+              _InformationTile(
+                icon: Icons.groups_outlined,
+                title: 'Group size',
+                value: 'Up to ${event.maxParticipants} participants',
+              ),
+              const SizedBox(height: 10),
+              _InformationTile(
+                icon: Icons.check_circle_outline_rounded,
+                title: 'Availability',
+                value: _statusLabel(event.status),
+              ),
+            ],
+          );
+        },
       ),
       bottomNavigationBar: const CampusBottomNavBar(
         selectedDestination: CampusDestination.events,
@@ -151,63 +175,95 @@ class EventDetailsScreen extends StatelessWidget {
 }
 
 class _EventSummary extends StatelessWidget {
-  const _EventSummary({required this.event});
+  const _EventSummary({required this.event, required this.facility});
 
   final EventModel event;
+  final FacilityModel? facility;
 
   @override
   Widget build(BuildContext context) {
-    final colors = ShadTheme.of(context).colorScheme;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: Stack(
+        fit: StackFit.passthrough,
         children: [
-          EventTypeBadge(type: event.eventType, inverse: true),
-          const SizedBox(height: 16),
-          Text(
-            event.title,
-            style: AppTheme.headingMedium(context)
-                .copyWith(color: Colors.white, fontWeight: FontWeight.w600),
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF34343A))),
+          if (facility case final venue?)
+            Positioned.fill(
+              child: FacilityImage(
+                facility: venue,
+                height: double.infinity,
+                placeholder: const SizedBox.expand(),
+              ),
+            ),
+          const Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x11000000),
+                    Color(0xB3000000),
+                    Color(0xF0000000),
+                  ],
+                  stops: [0, 0.55, 1],
+                ),
+              ),
+            ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              const Icon(
-                Icons.event_available_outlined,
-                size: 17,
-                color: Colors.white,
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Text(
-                  '${event.startAt.day}/${event.startAt.month}/${event.startAt.year}'
-                  ' · ${_formatTime(event.startAt)}',
-                  style: AppTheme.body(context)
-                      .copyWith(color: Colors.white.withValues(alpha: 0.9)),
+          Container(
+            constraints: const BoxConstraints(minHeight: 240),
+            alignment: Alignment.bottomLeft,
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                EventTypeBadge(type: event.eventType, inverse: true),
+                const SizedBox(height: 16),
+                Text(
+                  event.title,
+                  style: AppTheme.headingMedium(
+                    context,
+                  ).copyWith(color: Colors.white, fontWeight: FontWeight.w600),
                 ),
-              ),
-              Icon(
-                Icons.circle,
-                size: 8,
-                color: event.status == EventStatus.open
-                    ? Colors.green
-                    : colors.foreground.withValues(alpha: 0.6),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                event.status.value,
-                style: AppTheme.caption(context).copyWith(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontWeight: FontWeight.w600,
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.event_available_outlined,
+                      size: 17,
+                      color: Colors.white70,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        '${event.startAt.day}/${event.startAt.month}/${event.startAt.year}'
+                        ' · ${_formatTime(event.startAt)}',
+                        style: AppTheme.body(context)
+                            .copyWith(color: Colors.white70),
+                      ),
+                    ),
+                    Icon(
+                      Icons.circle,
+                      size: 8,
+                      color: event.status == EventStatus.open
+                          ? Colors.greenAccent
+                          : Colors.white70,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      event.status.value,
+                      style: AppTheme.caption(context).copyWith(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -237,13 +293,10 @@ class _InformationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.muted,
-        borderRadius: BorderRadius.circular(14),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(icon, color: colors.primary),
           const SizedBox(width: 12),
