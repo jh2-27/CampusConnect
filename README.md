@@ -1,323 +1,121 @@
 # CampusConnect
 
-**Find your people. Play together.**
+CampusConnect is a Flutter app for students to discover and organize informal activities around campus, and to connect with other students. Activities and social data are backed by Firebase Authentication and Cloud Firestore.
 
-> **Project status:** Initial proposal / planning stage. Features and architecture described below are planned and are not yet implemented.
->
-> **Course:** Mobile Development — Flutter Final Group Project  
-> **Institution:** Durham College  
-> **Team:** Four students (names and group number to be added)
+CampusConnect is **not** a facility booking app. Creating or joining an activity does not reserve a space or guarantee that a facility is available.
 
-## Overview
+## Features
 
-CampusConnect is a proposed cross-platform mobile application built with **Flutter** to help students connect for informal recreational activities on campus. Students can discover or create activity meetups at facilities such as the esports arena, gym, and other recreation spaces, then join activities that interest them.
+- Sign up and sign in with email and password, then complete a student profile.
+- Browse activities, search by title, description, or type, and filter by category or date.
+- Create activities at active facilities, view details, and join or leave activities.
+- Let organizers update an activity's time or description, remove participants, or delete the activity.
+- Find students by username; send, accept, decline, or withdraw friend requests, and remove accepted friends.
+- View an in-app notification inbox for event invitations, friend requests, and activity updates. Invitations can be accepted or declined; notifications can be marked read or cleared.
+- Browse campus facilities and view their activity listings.
+- Choose light, dark, or system appearance and show or hide bottom-navigation labels. These preferences are saved on the device.
 
-For example, a student looking for two more Valorant players can publish a request specifying the facility, time, and participant limit. Other students can find the post, review its details, and join.
+The signed-in navigation contains **Home**, **Events**, **Facilities**, **Friends**, and **Notifications**. The app uses the ShadZinc light/dark theme.
 
-**CampusConnect is not a facility booking or reservation app.** Joining an activity does not reserve equipment, courts, or rooms, and does not guarantee facility availability.
+## Documentation
 
-## Problem and Goal
+- [User guide](docs/user-guide.md) — how to use the app's main screens and workflows.
+- [Architecture](docs/architecture.md) — app startup, feature boundaries, data flow, and state handling.
+- [Firebase guide](docs/firebase.md) — Firestore collections, rules, indexes, and emulator checks.
+- [Development guide](docs/development.md) — local setup, validation commands, conventions, and troubleshooting.
 
-Students may want to participate in recreational activities but have difficulty finding others with similar interests and compatible schedules. CampusConnect aims to make it easy to organize informal campus meetups and discover other students through a single, mobile-friendly platform.
+## Technology
 
-### Project objectives
+- Flutter and Dart
+- Firebase Authentication
+- Cloud Firestore
+- `shadcn_ui` components and Shared Preferences for local display settings
 
-- Build an interactive, visually appealing Flutter app that adapts to different mobile screen sizes.
-- Implement authentication, activity discovery and management, and a basic friends system.
-- Use a live cloud database to read, write, and persist application data.
-- Demonstrate robust input validation, loading states, and graceful error handling.
-- Produce a working Android APK, source code, setup documentation, and a final report.
+## Getting started
 
-## Planned Features
+### Prerequisites
 
-### Authentication
-- Email/password registration and login using Firebase Authentication.
-- Email verification, password reset, and logout.
-- A Firestore user profile linked to the authenticated user's Firebase UID.
+- Flutter SDK and Dart SDK compatible with the constraints in `pubspec.yaml`
+- A configured Android or iOS device/emulator
+- A Firebase project with Authentication and Cloud Firestore enabled
+- Firebase CLI for deploying Firestore configuration or running emulator tests
 
-### Activity discovery and participation
-- Browse available activity requests.
-- Filter by facility, activity type, date, and time.
-- Create an activity with a title, description, facility, date/time, and participant limit.
-- View activity details, organizer, and current participants.
-- Join or leave an activity; prevent duplicate joins and joining full activities.
-- View activities the user created or joined.
-- Allow organizers to edit or cancel their own activities.
+### Configure Firebase
 
-### Friends and profiles
-- Search students by unique username.
-- Send, accept, and decline friend requests.
-- See and remove friends.
-- View basic student profiles and interests.
+1. Create or select a Firebase project.
+2. In Firebase Authentication, enable the **Email/Password** sign-in provider. Create a Cloud Firestore database.
+3. Install and authenticate the Firebase CLI, and install FlutterFire CLI if needed:
 
-### Facilities
-- Browse supported campus facilities, initially: **Esports Arena**, **Campus Gym**, and **Recreation**.
-- View activities associated with a selected facility.
-
-### Settings
-- View or edit basic account information.
-- Sign out; optional notification and privacy preferences if time permits.
-
-### Out of scope for the initial version
-- Facility reservations or bookings.
-- Payments.
-- One-to-one chat or group messaging.
-- Complex recommendations, external maps, or live facility availability.
-
-## Planned Screens
-
-The app will contain **eight main application screens** and **three supporting authentication/profile screens** (11 wireframes in total):
-
-| Screen | Key purpose | Counts toward required core functional screens? |
-| --- | --- | --- |
-| Home Dashboard | Upcoming activities, suggestions, and shortcuts | Home (required separately) |
-| Explore Activities | Browse, search, and filter activities | Yes |
-| Create Activity | Post a new recreational meetup | Yes |
-| Activity Details | Join/leave and view participants | Yes |
-| My Activities | Manage created and joined activities | Yes |
-| Friends | Search users and manage friend requests | Yes |
-| Facilities | Explore facility-specific activity listings | Yes |
-| Settings | Account preferences and logout | Settings (required separately) |
-| Login | Sign in | No (authentication) |
-| Create Account | Register and verify an account | No (authentication) |
-| Student Profile | View student information and add a friend | Supporting screen |
-
-A password-reset flow may be implemented as a separate page or dialog. The Home and Facilities views must provide meaningful functionality rather than duplicate static listings.
-
-## Wireframes and Visual Direction
-
-**Figma wireframes:** [CampusConnect — Durham College Inspired Mobile Wireframes](https://www.figma.com/design/pvVjF74Sq3VcgmWbPoZouq)
-
-The initial Figma file contains 11 editable mobile screen layouts.
-
-The proposed interface uses a **Durham College–inspired** visual style, not an official or endorsed college design system:
-
-| Design token | Proposed color |
-| --- | --- |
-| Primary green | `#007F45` |
-| Dark green | `#005C35` |
-| Light green | `#E6F4EB` |
-| Background | `#F6F8F7` |
-
-Design priorities: consistent card patterns, legible typography, clear action buttons, intuitive navigation, responsive layouts, and friendly empty/loading/error states. Confirm brand/logo usage rules before using any official college assets.
-
-## Proposed Technology Stack
-
-| Layer | Technology | Use |
-| --- | --- | --- |
-| Mobile frontend | Flutter / Dart | Android and cross-platform UI |
-| Authentication | Firebase Authentication | Email/password accounts |
-| Database | Cloud Firestore | Users, activities, participants, friend requests, friendships |
-| State management | To be selected | App-level UI and data state |
-| Design | Figma | Wireframes and screen planning |
-| Delivery | Flutter Android build | Installable `.apk` |
-
-### How Firebase works here
-
-Unlike Strapi, which commonly exposes generated REST endpoints for content types, Firebase offers Flutter SDKs for authentication and Firestore access. The Flutter app can directly read and write authorized Firestore documents using `firebase_auth` and `cloud_firestore`; the team does **not** need to create its own REST API for the core MVP. Firebase Security Rules must still enforce permissions. Cloud Functions are optional for more advanced trusted operations.
-
-## Proposed Firestore Data Model
-
-Illustrative collections (subject to refinement during implementation):
-
-```text
-users/{uid}
-  displayName
-  username
-  interests
-  createdAt
-
-activities/{activityId}
-  title
-  description
-  facility
-  activityType
-  startsAt             # Firestore timestamp
-  organizerId          # Firebase Auth UID
-  maxParticipants
-  participantIds       # initial MVP approach
-  status               # open / full / cancelled / completed
-  createdAt
-
-friendRequests/{requestId}
-  senderId
-  receiverId
-  status               # pending / accepted / declined
-  createdAt
-
-friendships/{friendshipId}
-  userIds              # two accepted friends
-  createdAt
-```
-
-Notes:
-- Use server timestamps when recording creation times.
-- Enforce unique usernames (for example, with a reserved-username document pattern or a trusted server-side operation).
-- Use Firestore transactions to enforce participant limits and avoid duplicate joins under concurrent use.
-- Use transactions/batched writes for friend-request acceptance and friendship creation, with rules that validate allowed state changes.
-- Scope profile, activity, and friendship read/write permissions with Firestore Security Rules. Do not trust UI-only checks.
-- Avoid storing passwords or other authentication secrets in Firestore.
-- Consider a participant subcollection if the simple `participantIds` approach becomes too limiting.
-
-## Friends and event notifications
-
-The Friends tab supports exact username lookup, requests, and friendship management. Organizers can invite friends from Event Details. The in-app bell shows invites and date, time, or description changes for events the student joined. After a meetup, students can opt into being discoverable to other people from that meetup.
-
-The app publishes the limited student profile when an existing account next signs in. If two legacy accounts have the same normalized username, the first reservation is retained and the other account can choose a new username from Friends.
-
-Run the Dart and Firestore checks locally:
-
-```shell
-flutter test --no-pub
-firebase emulators:exec --only auth,firestore --project demo-campusconnect "node --test test/firestore_social_rules.cjs"
-```
-
-Review the checked-in Firestore rules and indexes against the target project's deployed configuration before release. The new rules keep per-user schedules private. Rescheduling checks the organizer's schedule, and joined attendees receive the updated time. Joining an event still checks the attendee's own schedule.
-
-## Firebase Setup (Planned)
-
-**Prerequisites:** Flutter SDK, Android SDK/emulator or Android device, Google account, and Firebase CLI.
-
-1. Create a project in the [Firebase Console](https://console.firebase.google.com/).
-2. Install and log into the Firebase CLI; install FlutterFire CLI:
-
-   ```bash
+   ```shell
    firebase login
    dart pub global activate flutterfire_cli
    ```
 
-   If the Firebase CLI is not installed, follow the [official Firebase CLI installation guide](https://firebase.google.com/docs/cli).
+4. From the repository root, configure the Firebase apps for the platforms you intend to run:
 
-3. From the Flutter project folder:
-
-   ```bash
-   flutter pub add firebase_core firebase_auth cloud_firestore
+   ```shell
    flutterfire configure
    ```
 
-4. Initialize Firebase in `main.dart` using the generated `firebase_options.dart`:
+   This generates or updates `lib/firebase_options.dart` and the platform-specific Firebase configuration. Use the configuration for your team's authorized Firebase project; never commit service-account credentials or other server-side secrets.
 
-   ```dart
-   import 'package:firebase_core/firebase_core.dart';
-   import 'firebase_options.dart';
+5. Select the Firebase project for Firebase CLI operations, then review and deploy the checked-in Firestore rules and indexes:
 
-   Future<void> main() async {
-     WidgetsFlutterBinding.ensureInitialized();
-     await Firebase.initializeApp(
-       options: DefaultFirebaseOptions.currentPlatform,
-     );
-     runApp(const MyApp());
-   }
+   ```shell
+   firebase use --add
+   firebase deploy --only firestore:rules,firestore:indexes
    ```
 
-   Add `import 'package:flutter/material.dart';` and define `MyApp` in the actual app.
+   The deployed configuration is specified by `firebase.json`, `firestore.rules`, and `firestore.indexes.json`. Use restrictive rules; do not deploy open test-mode rules.
 
-5. Enable **Email/Password** under Firebase Authentication → Sign-in method.
-6. Create a Cloud Firestore database in an appropriate region.
-7. Configure and test restrictive **Firestore Security Rules** before connecting real users. Do not deploy unrestricted test-mode rules.
-8. Test signup/login, one activity write, one activity read, data persistence after restart, and failure behavior with no network.
+6. Add the campus locations to the `facilities` collection. Each document needs `name`, `description`, `location`, `facilityType`, and `isActive` fields; set `isActive` to `true` for locations that should be available when creating activities. `imageUrl` is optional. No facility seed script is included in this repository.
 
-Official guides: [FlutterFire setup](https://firebase.google.com/docs/flutter/setup) · [Firebase Auth](https://firebase.google.com/docs/auth/flutter/start) · [Firestore](https://firebase.google.com/docs/firestore/quickstart) · [Firestore Security Rules](https://firebase.google.com/docs/firestore/security/get-started)
+### Install and run
 
-## Primary User Flow
+From the repository root:
 
-```text
-Launch app
-   ↓
-Sign up / Log in
-   ↓
-Home Dashboard
-   ↓
-Explore Activities ── Filter by facility / time / type
-   ↓
-Open Activity Details
-   ↓
-Join or Leave → Participant list updates in Firestore
-
-Alternative path: Home → Create Activity → Publish to Firestore
-Social path: Friends → Search Username → Send Request → Accept → Friends List
+```shell
+flutter pub get
+flutter run
 ```
 
-**Core demo scenario:** Account A publishes a Valorant meetup. Account B logs in on another device/session, discovers the meetup, and joins it. Account A sees the updated participant count. Both accounts still see the correct data after restarting the app.
+The app initializes Firebase using `lib/firebase_options.dart`. Ensure those options point to the Firebase project configured for your environment.
 
-## Team Roles
+## Validation
 
-All four members will contribute to actual technical development. Names and individual assignments will be added after the group agrees on task ownership.
+Run the Flutter tests:
 
-| Role | Primary responsibility | Suggested technical contribution |
-| --- | --- | --- |
-| Project Manager / Developer | Timeline, checkpoints, integration, documentation | Navigation/app shell, integration tests, APK build |
-| UI/UX Designer / Frontend Developer | Responsive design, reusable components, navigation | Flutter screen layouts and interactive widgets |
-| Backend Developer 1 — Database & Integration | Firebase configuration, data model, access control | Authentication, Firestore repositories, Security Rules |
-| Backend Developer 2 — Application Logic & Features | Core behavior, state handling, validation | Join/leave logic, friend requests, error states |
+```shell
+flutter test
+```
 
-Use Git feature branches, code reviews, shared conventions, and regular integration/testing sessions to avoid merge conflicts.
+The Firestore security-rule tests use the Firebase Authentication and Firestore emulators. With Node.js and Firebase CLI installed, run:
 
-## Three-Week Development Plan
+```shell
+firebase emulators:exec --only auth,firestore --project demo-campusconnect "node --test test/firestore_social_rules.cjs"
+```
 
-### Week 1 — Concept approval (15%)
-- Finalize the app concept, scope, name, and major user flows.
-- Present the Figma wireframes.
-- Assign team members and create the Git repository.
-- Decide the navigation structure and Firebase data model.
-- Get instructor approval.
+`firebase.json` configures the emulator ports. This command uses a demo project ID and runs the rules tests against emulators rather than a live project.
 
-### Week 2 — 50% development checkpoint (25%)
-- Demonstrate at least **four functional screens** with working navigation.
-- Configure Firebase and demonstrate a live database connection.
-- Show at least one successful Firestore read and write.
-- Aim to have authentication and basic activity listing/creation working.
-- Have each team member explain and demonstrate their contribution.
+## Project layout
 
-### Week 3 — Final demo and submission (60%)
-- Complete the planned primary screens and interactions.
-- Implement friend requests and friends list.
-- Verify data persistence, input validation, security rules, and graceful failure handling.
-- Test on multiple screen sizes and a physical Android device.
-- Build and install the release APK.
-- Prepare screenshots, report, database setup guide, and member reflections.
-- Rehearse the live multi-user demo.
+```text
+lib/
+  core/          Shared routing, theme, constants, and navigation widgets
+  features/      Authentication, events, facilities, friends, home,
+                 notifications, profile, and settings
+  main.dart      Firebase initialization and service setup
+test/            Flutter widget and model tests
+firestore.rules  Firestore access-control rules
+```
 
-## Testing Checklist
+## Data and privacy
 
-- [ ] Register, verify email, sign in, reset password, and log out.
-- [ ] Prevent unauthenticated access to protected data.
-- [ ] Create an activity and retrieve it in another signed-in session.
-- [ ] Filter by facility, activity type, and date/time.
-- [ ] Join an activity; prevent duplicate joins and exceeding capacity.
-- [ ] Leave an activity; organizer can edit or cancel their own activity.
-- [ ] Send, accept, decline, and remove friend connections.
-- [ ] Prevent unauthorized changes to another student's profile or activity.
-- [ ] Confirm cloud data survives app termination/restart.
-- [ ] Show helpful loading, empty, validation, and connection-error states.
-- [ ] Test on different device sizes and build/install the APK.
+The app stores student profiles, activities and participation, friend requests and friendships, and inbox notifications in Cloud Firestore. The signed-in user's Firebase UID is used to scope user-owned data. Firestore Security Rules—not UI checks—must enforce access control. The checked-in rules and emulator tests should be reviewed whenever the data model or access behavior changes.
+See the [Firebase guide](docs/firebase.md) for collection details and access boundaries.
 
-## Deliverables
+## Limitations
 
-- [ ] Original Flutter source code (`.dart`) and required assets in a ZIP file.
-- [ ] Working Android APK.
-- [ ] Firebase/database setup documentation and security-rule deployment instructions.
-- [ ] Word or PDF report with cover page, Durham College logo (if permitted), table of contents, app description, annotated screenshots, drawbacks, testing, and individual reflections.
-- [ ] In-person app demonstration covering main interactions and live database persistence.
-
-## Risks and Limitations
-
-- **Three-week deadline:** Prioritize the core activity workflow; keep chat and advanced recommendations out of scope.
-- **Firebase learning curve:** Validate auth and Firestore CRUD in a small proof of concept early.
-- **Concurrent joins:** Use transactions to protect capacity and prevent race conditions.
-- **Privacy and misuse:** Minimize stored personal data; design appropriate profile visibility and access rules.
-- **Facility accuracy:** Facilities and activities are student-organized; actual access and availability must be confirmed independently.
-- **Connectivity:** Firestore is the required live database; show clear network error and retry states even if local caching is enabled.
-
-## Open Decisions
-
-- [ ] Confirm the final app name with the group and instructor.
-- [ ] Decide whether all users must verify a college email or whether generic email/password signup is sufficient for the MVP.
-- [ ] Confirm which campus facilities and activity types to support.
-- [ ] Choose state management and project folder conventions.
-- [ ] Decide whether friend search uses exact username only.
-- [ ] Confirm acceptable use of Durham College branding/assets.
-
----
-
-**Disclaimer:** CampusConnect is a proposed student coursework project. It is not an official Durham College service and does not book or guarantee access to campus facilities.
+- Activities are student-organized; users must confirm facility access and availability independently.
+- Notifications are displayed in the app inbox; this project does not configure operating-system push notifications.
+- The app requires a correctly configured Firebase project for authentication and live data.
