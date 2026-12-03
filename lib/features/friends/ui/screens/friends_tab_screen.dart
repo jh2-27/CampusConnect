@@ -206,22 +206,33 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
             : () async {
                 final confirmed = await showShadDialog<bool>(
                   context: context,
-                  builder: (context) => ShadDialog(
-                    title: const Text('Remove friend?'),
-                    description: const Text(
-                      'You can send a new friend request later.',
-                    ),
-                    actions: [
-                      ShadButton.outline(
-                        onPressed: () => Navigator.of(context).pop(false),
-                        child: const Text('Cancel'),
+                  builder: (context) {
+                    final theme = ShadTheme.of(context);
+                    final ghost = theme.ghostButtonTheme;
+                    return ShadDialog(
+                      title: const Text('Remove friend?'),
+                      description: const Text(
+                        'You can send a new friend request later.',
                       ),
-                      ShadButton.destructive(
-                        onPressed: () => Navigator.of(context).pop(true),
-                        child: const Text('Remove'),
-                      ),
-                    ],
-                  ),
+                      actions: [
+                        ShadButton.outline(
+                          onPressed: () => Navigator.of(context).pop(false),
+                          child: const Text('Cancel'),
+                        ),
+                        ShadButton.destructive(
+                          backgroundColor:
+                              ghost.backgroundColor ?? Colors.transparent,
+                          foregroundColor: theme.colorScheme.destructive,
+                          hoverBackgroundColor: ghost.hoverBackgroundColor,
+                          hoverForegroundColor: ghost.hoverForegroundColor,
+                          pressedBackgroundColor: ghost.pressedBackgroundColor,
+                          pressedForegroundColor: ghost.pressedForegroundColor,
+                          onPressed: () => Navigator.of(context).pop(true),
+                          child: const Text('Remove'),
+                        ),
+                      ],
+                    );
+                  },
                 );
                 if (mounted && confirmed == true) {
                   await _run(
@@ -254,6 +265,8 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
     List<FriendRequestModel> requests, {
     required bool incoming,
   }) {
+    final theme = ShadTheme.of(context);
+    final ghost = theme.ghostButtonTheme;
     final pending =
         requests
             .where((item) => item.status == FriendshipStatus.pending)
@@ -294,6 +307,31 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
                     child: const Text('Accept'),
                   ),
                 ShadButton.outline(
+                  backgroundColor: incoming
+                      ? ghost.backgroundColor ?? Colors.transparent
+                      : null,
+                  foregroundColor: incoming
+                      ? theme.colorScheme.destructive
+                      : null,
+                  hoverBackgroundColor: incoming
+                      ? ghost.hoverBackgroundColor
+                      : null,
+                  hoverForegroundColor: incoming
+                      ? ghost.hoverForegroundColor
+                      : null,
+                  pressedBackgroundColor: incoming
+                      ? ghost.pressedBackgroundColor
+                      : null,
+                  pressedForegroundColor: incoming
+                      ? ghost.pressedForegroundColor
+                      : null,
+                  decoration: incoming
+                      ? const ShadDecoration(
+                          border: ShadBorder.fromBorderSide(
+                            ShadBorderSide(color: Colors.transparent),
+                          ),
+                        )
+                      : null,
                   onPressed: _pending.contains(item.requestId)
                       ? null
                       : () => _run(

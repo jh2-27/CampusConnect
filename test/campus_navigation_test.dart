@@ -158,6 +158,7 @@ void main() {
 
     await tester.tap(find.text('Remove friend'));
     await tester.pumpAndSettle();
+    _expectSignOutColors(tester, 'Remove');
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     expect(find.text('Friend Tester'), findsNothing);
@@ -193,7 +194,7 @@ void main() {
     expect(_selectedIndex(tester), CampusDestination.friends.index);
     expect(find.text('Incoming'), findsOneWidget);
     expect(find.text('Accept'), findsOneWidget);
-    expect(find.text('Decline'), findsOneWidget);
+    _expectSignOutColors(tester, 'Decline');
     expect(_label('Unread notifications'), findsNothing);
 
     await tester.tap(find.text('Decline'));
@@ -225,6 +226,7 @@ void main() {
       expect(find.text('Badminton'), findsOneWidget);
       await tester.tap(find.text('Clear notifications'));
       await tester.pumpAndSettle();
+      _expectSignOutColors(tester, 'Cancel');
       await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
       expect(find.text('Friend request'), findsNothing);
@@ -275,6 +277,7 @@ void main() {
       final join = find.widgetWithText(ShadButton, 'Join event');
       final decline = find.widgetWithText(ShadButton, 'Decline invitation');
       await tester.scrollUntilVisible(decline, 180);
+      _expectSignOutColors(tester, 'Decline invitation');
       expect(tester.getSize(decline).width, tester.getSize(join).width);
       final theme = ShadTheme.of(tester.element(join));
       expect(
@@ -297,6 +300,17 @@ void main() {
       expect(find.text('Badminton'), findsOneWidget);
       expect(_selectedIndex(tester), CampusDestination.notifications.index);
     },
+  );
+}
+
+void _expectSignOutColors(WidgetTester tester, String label) {
+  final finder = find.widgetWithText(ShadButton, label);
+  final button = tester.widget<ShadButton>(finder);
+  final theme = ShadTheme.of(tester.element(finder));
+  expect(button.foregroundColor, theme.colorScheme.destructive);
+  expect(
+    button.backgroundColor,
+    theme.ghostButtonTheme.backgroundColor ?? Colors.transparent,
   );
 }
 

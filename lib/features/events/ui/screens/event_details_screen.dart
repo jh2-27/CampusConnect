@@ -260,6 +260,18 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 padding: const EdgeInsets.only(top: 12),
                 child: ShadButton.destructive(
                   width: double.infinity,
+                  backgroundColor:
+                      theme.ghostButtonTheme.backgroundColor ??
+                      Colors.transparent,
+                  foregroundColor: colors.destructive,
+                  hoverBackgroundColor:
+                      theme.ghostButtonTheme.hoverBackgroundColor,
+                  hoverForegroundColor:
+                      theme.ghostButtonTheme.hoverForegroundColor,
+                  pressedBackgroundColor:
+                      theme.ghostButtonTheme.pressedBackgroundColor,
+                  pressedForegroundColor:
+                      theme.ghostButtonTheme.pressedForegroundColor,
                   decoration: ShadDecoration(
                     border: ShadBorder(
                       radius:

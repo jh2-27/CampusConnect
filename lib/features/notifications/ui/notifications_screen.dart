@@ -87,19 +87,34 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     if (_clearing) return;
     final confirmed = await showShadDialog<bool>(
       context: context,
-      builder: (context) => ShadDialog(
-        title: const Text('Clear notifications?'),
-        actions: [
-          ShadButton.outline(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
-          ),
-          ShadButton.destructive(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
+      builder: (context) {
+        final theme = ShadTheme.of(context);
+        final ghost = theme.ghostButtonTheme;
+        return ShadDialog(
+          title: const Text('Clear notifications?'),
+          actions: [
+            ShadButton.outline(
+              backgroundColor: ghost.backgroundColor ?? Colors.transparent,
+              foregroundColor: theme.colorScheme.destructive,
+              hoverBackgroundColor: ghost.hoverBackgroundColor,
+              hoverForegroundColor: ghost.hoverForegroundColor,
+              pressedBackgroundColor: ghost.pressedBackgroundColor,
+              pressedForegroundColor: ghost.pressedForegroundColor,
+              decoration: const ShadDecoration(
+                border: ShadBorder.fromBorderSide(
+                  ShadBorderSide(color: Colors.transparent),
+                ),
+              ),
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            ShadButton.destructive(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Clear'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted || _clearing) return;
     setState(() {
