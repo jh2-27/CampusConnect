@@ -13,6 +13,7 @@ import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
+import 'package:group_project_repo/features/facilities/ui/screens/facility_details_screen.dart';
 import 'package:group_project_repo/features/friends/models/friend_requests_model.dart';
 import 'package:group_project_repo/features/friends/models/friend_profile_details.dart';
 import 'package:group_project_repo/features/friends/models/friendship_model.dart';
@@ -27,6 +28,52 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
+  testWidgets('facility events filter by facility and preserve the Back path', (
+    tester,
+  ) async {
+    await _mountNavigation(tester, ThemeMode.light);
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Facilities'));
+    await tester.pumpAndSettle();
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    unawaited(
+      navigator.push(
+        MaterialPageRoute<void>(
+          builder: (_) => FacilityDetailsScreen(
+            facility: FacilityModel(
+              facilityId: 'gym',
+              name: 'Campus gym',
+              description: 'Indoor courts',
+              location: 'Main campus',
+              facilityType: 'Gym',
+              isActive: true,
+            ),
+            authService: _Auth(),
+            eventService: _Events(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Explore events here'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Events at Campus gym'), findsOneWidget);
+    expect(find.text('Badminton 0'), findsOneWidget);
+    expect(find.text('Outdoor soccer'), findsNothing);
+    expect(_selectedIndex(tester), CampusDestination.facilities.index);
+
+    await tester.tap(find.text('Badminton 0'));
+    await tester.pumpAndSettle();
+    expect(find.text('Event Detail'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Events at Campus gym'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Explore events here'), findsOneWidget);
+  });
+
   testWidgets('the tab shell retains event search and scroll position', (
     tester,
   ) async {
@@ -595,6 +642,7 @@ class _Events implements EventService {
 
   @override
   Stream<List<EventModel>> watchDiscoverableEvents() => Stream.value([
+    _event('soccer', 'Outdoor soccer', facilityId: 'field'),
     for (var index = 0; index < 12; index++)
       _event('badminton-$index', 'Badminton $index'),
   ]);
@@ -603,12 +651,16 @@ class _Events implements EventService {
   Stream<EventModel?> watchEvent(String eventId) =>
       Stream.value(_event(eventId, 'Badminton'));
 
-  EventModel _event(String eventId, String title) => EventModel(
+  EventModel _event(
+    String eventId,
+    String title, {
+    String facilityId = 'gym',
+  }) => EventModel(
     eventId: eventId,
     title: title,
     description: 'Bring a racket',
     organizerId: 'organizer',
-    facilityId: 'gym',
+    facilityId: facilityId,
     startAt: DateTime.now().add(const Duration(days: 1)),
     eventType: EventType.sports,
     maxParticipants: 4,

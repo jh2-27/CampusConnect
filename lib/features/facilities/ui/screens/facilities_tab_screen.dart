@@ -1,5 +1,7 @@
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
+import 'package:group_project_repo/features/auth/services/auth_service.dart';
+import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/facilities/repositories/facility_repository.dart';
 import 'package:group_project_repo/features/facilities/services/facility_service.dart';
@@ -8,7 +10,14 @@ import 'package:group_project_repo/features/facilities/ui/widgets/facility_card.
 import 'package:material_ui/material_ui.dart';
 
 class FacilitiesTabScreen extends StatefulWidget {
-  const FacilitiesTabScreen({super.key});
+  const FacilitiesTabScreen({
+    super.key,
+    required this.authService,
+    required this.eventService,
+  });
+
+  final AuthService authService;
+  final EventService eventService;
 
   @override
   State<FacilitiesTabScreen> createState() => _FacilitiesTabScreenState();
@@ -96,7 +105,11 @@ class _FacilitiesTabScreenState extends State<FacilitiesTabScreen> {
                 facility: facility,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => FacilityDetailsScreen(facility: facility),
+                    builder: (_) => FacilityDetailsScreen(
+                      facility: facility,
+                      authService: widget.authService,
+                      eventService: widget.eventService,
+                    ),
                   ),
                 ),
               );

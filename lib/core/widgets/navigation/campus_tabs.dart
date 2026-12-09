@@ -72,8 +72,10 @@ class _CampusTabsState extends State<CampusTabs> {
                       CampusDestination.events => EventsScreen(
                         controller: _eventsController,
                       ),
-                      CampusDestination.facilities =>
-                        const FacilitiesTabScreen(),
+                      CampusDestination.facilities => FacilitiesTabScreen(
+                        authService: widget.authService,
+                        eventService: widget.eventService,
+                      ),
                       CampusDestination.friends => const FriendsTabScreen(),
                       CampusDestination.notifications => NotificationsScreen(
                         eventService: widget.eventService,
