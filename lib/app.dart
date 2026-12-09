@@ -12,6 +12,7 @@ import 'features/auth/ui/screens/login_screen.dart';
 import 'features/auth/ui/screens/onboarding_screen.dart';
 import 'features/events/services/event_service.dart';
 import 'features/events/ui/screens/create_event_screen.dart';
+import 'features/facilities/models/facility_model.dart';
 import 'features/friends/services/friend_service.dart';
 import 'features/notifications/repositories/invite_repository.dart';
 import 'features/notifications/repositories/notification_repository.dart';
@@ -156,10 +157,12 @@ class _SignedInAppState extends State<_SignedInApp> {
           state: _state,
         ),
         routes: {
-          AppRoutes.createEvent: (_) => CreateEventScreen(
+          AppRoutes.createEvent: (context) => CreateEventScreen(
             eventService: app.eventService,
             authService: app.authService,
             organizerId: _state.userId,
+            facility:
+                ModalRoute.settingsOf(context)?.arguments as FacilityModel?,
           ),
           AppRoutes.profile: (_) => ProfileScreen(authService: app.authService),
           AppRoutes.settings: (_) =>

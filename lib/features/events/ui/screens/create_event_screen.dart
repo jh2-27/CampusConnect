@@ -14,11 +14,13 @@ class CreateEventScreen extends StatefulWidget {
     required this.eventService,
     required this.authService,
     required this.organizerId,
+    this.facility,
   });
 
   final EventService eventService;
   final AuthService authService;
   final String organizerId;
+  final FacilityModel? facility;
 
   @override
   State<CreateEventScreen> createState() => _CreateEventScreenState();
@@ -80,7 +82,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     FocusScope.of(context).unfocus();
-    final facility = _facility!;
+    final facility = widget.facility ?? _facility!;
     final event = await _controller.submit(
       title: _title.text,
       description: _description.text,
@@ -106,6 +108,7 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
+    final facility = widget.facility;
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
@@ -115,7 +118,8 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
           child: Scaffold(
             appBar: AppBar(title: const Text('Create event')),
             body: FutureBuilder<List<FacilityModel>>(
-              future: _facilities,
+              future: facility == null ? _facilities : null,
+              initialData: facility == null ? null : [facility],
               builder: (context, snapshot) {
                 if (snapshot.hasError || snapshot.data?.isEmpty == true) {
                   return Center(
@@ -174,27 +178,36 @@ class _CreateEventScreenState extends State<CreateEventScreen> {
                                 type == null ? 'Choose an event type.' : null,
                           ),
                           const SizedBox(height: 16),
-                          DropdownButtonFormField<FacilityModel>(
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'Facility',
-                            ),
-                            items: [
-                              for (final facility in facilities)
-                                DropdownMenuItem(
-                                  value: facility,
-                                  child: Text(
-                                    facility.name,
-                                    overflow: TextOverflow.ellipsis,
+                          if (facility != null)
+                            InputDecorator(
+                              decoration: const InputDecoration(
+                                labelText: 'Facility',
+                              ),
+                              child: Text(facility.name),
+                            )
+                          else
+                            DropdownButtonFormField<FacilityModel>(
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                labelText: 'Facility',
+                              ),
+                              items: [
+                                for (final facility in facilities)
+                                  DropdownMenuItem(
+                                    value: facility,
+                                    child: Text(
+                                      facility.name,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
-                                ),
-                            ],
-                            onChanged: saving
-                                ? null
-                                : (facility) => _facility = facility,
-                            validator: (facility) =>
-                                facility == null ? 'Choose a facility.' : null,
-                          ),
+                              ],
+                              onChanged: saving
+                                  ? null
+                                  : (facility) => _facility = facility,
+                              validator: (facility) => facility == null
+                                  ? 'Choose a facility.'
+                                  : null,
+                            ),
                           const SizedBox(height: 16),
                           FormField<DateTime>(
                             autovalidateMode:

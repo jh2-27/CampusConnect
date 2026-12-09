@@ -27,7 +27,9 @@ class FacilityDetailsScreen extends StatelessWidget {
     final colors = ShadTheme.of(context).colorScheme;
 
     return Scaffold(
-      floatingActionButton: const CreateEventButton(),
+      floatingActionButton: facility.isActive
+          ? CreateEventButton(facility: facility)
+          : null,
       appBar: AppBar(title: Text(facility.name)),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 68),
