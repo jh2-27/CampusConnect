@@ -12,7 +12,8 @@ import '../../features/auth/models/user_model.dart';
 import '../../features/friends/services/friend_service.dart';
 import '../../features/notifications/repositories/invite_repository.dart';
 import '../../features/notifications/repositories/notification_repository.dart';
-import '../widgets/navigation/campus_bottom_nav_bar.dart';
+
+enum CampusDestination { home, events, facilities, friends, notifications }
 
 class SignedInScope extends InheritedWidget {
   const SignedInScope(
@@ -34,6 +35,16 @@ class SignedInScope extends InheritedWidget {
 
   static UserModel profileOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<SignedInScope>()!.profile;
+
+  static void selectTab(BuildContext context, CampusDestination destination) {
+    final state = maybeOf(context);
+    if (state == null) return;
+
+    state.tab.value = destination;
+    if (ModalRoute.isFirstOf(context) == false) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
+  }
 
   static Future<void> signOut(BuildContext context) async {
     final scope = context.dependOnInheritedWidgetOfExactType<SignedInScope>()!;

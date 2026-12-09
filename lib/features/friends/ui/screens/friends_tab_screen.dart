@@ -50,117 +50,113 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
   Widget build(BuildContext context) {
     final state = SignedInScope.of(context);
     final profile = SignedInScope.profileOf(context);
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          const CampusAppBar(),
-          SliverPadding(
-            padding: const EdgeInsets.all(16),
-            sliver: SliverList.list(
-              children: [
-                Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 12,
-                  runSpacing: 8,
-                  children: [
-                    Text('Friends', style: ShadTheme.of(context).textTheme.h2),
-                    ShadButton(
-                      onPressed: () => showFindFriendsSheet(context),
-                      child: const Text('Find friends'),
-                    ),
-                  ],
-                ),
-                ValueListenableBuilder(
-                  valueListenable: state.profileError,
-                  builder: (context, error, _) => error == null
-                      ? const SizedBox.shrink()
-                      : Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: ShadCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(error),
-                                const SizedBox(height: 8),
-                                ShadButton.outline(
-                                  onPressed: () => showShadSheet<void>(
-                                    context: context,
-                                    builder: (_) =>
-                                        _ChooseUsernameSheet(profile: profile),
-                                  ),
-                                  child: const Text(
-                                    'Set discoverable username',
-                                  ),
+    return CustomScrollView(
+      slivers: [
+        const CampusAppBar(),
+        SliverPadding(
+          padding: const EdgeInsets.all(16),
+          sliver: SliverList.list(
+            children: [
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  Text('Friends', style: ShadTheme.of(context).textTheme.h2),
+                  ShadButton(
+                    onPressed: () => showFindFriendsSheet(context),
+                    child: const Text('Find friends'),
+                  ),
+                ],
+              ),
+              ValueListenableBuilder(
+                valueListenable: state.profileError,
+                builder: (context, error, _) => error == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: ShadCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(error),
+                              const SizedBox(height: 8),
+                              ShadButton.outline(
+                                onPressed: () => showShadSheet<void>(
+                                  context: context,
+                                  builder: (_) =>
+                                      _ChooseUsernameSheet(profile: profile),
                                 ),
-                              ],
-                            ),
+                                child: const Text('Set discoverable username'),
+                              ),
+                            ],
                           ),
                         ),
-                ),
-                if (_actionError != null)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: ShadAlert(
-                      title: const Text('Could not complete the action'),
-                      description: Text(_actionError!),
-                    ),
-                  ),
-                const SizedBox(height: 12),
-                StreamBuilder<FriendConnections>(
-                  stream: state.connections,
-                  builder: (context, snapshot) {
-                    if (snapshot.hasError) {
-                      return const Text(
-                        'Could not load friends. Check your connection and reopen this screen.',
-                      );
-                    }
-                    final data = snapshot.data;
-                    if (data == null) return const ShadProgress();
-                    return ValueListenableBuilder(
-                      valueListenable: state.friendsSection,
-                      builder: (context, section, _) => ShadTabs<FriendsSection>(
-                        value: section,
-                        scrollable: true,
-                        onChanged: (section) =>
-                            state.friendsSection.value = section,
-                        tabs: [
-                          ShadTab(
-                            value: FriendsSection.friends,
-                            content: Column(
-                              children: [
-                                if (data.friends.isEmpty)
-                                  const Text(
-                                    'Your accepted friends will appear here.',
-                                  ),
-                                for (final friend in data.friends)
-                                  _friend(state, friend),
-                              ],
-                            ),
-                            child: const Text('My friends'),
-                          ),
-                          ShadTab(
-                            value: FriendsSection.requests,
-                            content: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                _requests(state, data.incoming, incoming: true),
-                                const SizedBox(height: 16),
-                                _requests(state, data.sent, incoming: false),
-                              ],
-                            ),
-                            child: const Text('Requests'),
-                          ),
-                        ],
                       ),
-                    );
-                  },
+              ),
+              if (_actionError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: ShadAlert(
+                    title: const Text('Could not complete the action'),
+                    description: Text(_actionError!),
+                  ),
                 ),
-              ],
-            ),
+              const SizedBox(height: 12),
+              StreamBuilder<FriendConnections>(
+                stream: state.connections,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const Text(
+                      'Could not load friends. Check your connection and reopen this screen.',
+                    );
+                  }
+                  final data = snapshot.data;
+                  if (data == null) return const ShadProgress();
+                  return ValueListenableBuilder(
+                    valueListenable: state.friendsSection,
+                    builder: (context, section, _) => ShadTabs<FriendsSection>(
+                      value: section,
+                      scrollable: true,
+                      onChanged: (section) =>
+                          state.friendsSection.value = section,
+                      tabs: [
+                        ShadTab(
+                          value: FriendsSection.friends,
+                          content: Column(
+                            children: [
+                              if (data.friends.isEmpty)
+                                const Text(
+                                  'Your accepted friends will appear here.',
+                                ),
+                              for (final friend in data.friends)
+                                _friend(state, friend),
+                            ],
+                          ),
+                          child: const Text('My friends'),
+                        ),
+                        ShadTab(
+                          value: FriendsSection.requests,
+                          content: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _requests(state, data.incoming, incoming: true),
+                              const SizedBox(height: 16),
+                              _requests(state, data.sent, incoming: false),
+                            ],
+                          ),
+                          child: const Text('Requests'),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

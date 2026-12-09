@@ -1,5 +1,4 @@
 import 'package:firebase_core/firebase_core.dart';
-import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -70,24 +69,18 @@ class _EventsScreenState extends State<EventsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = ShadTheme.of(context).colorScheme;
-
-    return Scaffold(
-      floatingActionButton: const CreateEventButton(),
-      backgroundColor: colors.background,
-      body: CustomScrollView(
-        slivers: [
-          const CampusAppBar(),
-          SliverToBoxAdapter(child: _buildIntro(context)),
-          SliverToBoxAdapter(child: _buildSearchSection(context)),
-          SliverToBoxAdapter(child: _buildCategoryFilters(context)),
-          StreamBuilder<List<EventModel>>(
-            key: ObjectKey(_events),
-            stream: _events,
-            builder: _buildResults,
-          ),
-        ],
-      ),
+    return CustomScrollView(
+      slivers: [
+        const CampusAppBar(),
+        SliverToBoxAdapter(child: _buildIntro(context)),
+        SliverToBoxAdapter(child: _buildSearchSection(context)),
+        SliverToBoxAdapter(child: _buildCategoryFilters(context)),
+        StreamBuilder<List<EventModel>>(
+          key: ObjectKey(_events),
+          stream: _events,
+          builder: _buildResults,
+        ),
+      ],
     );
   }
 

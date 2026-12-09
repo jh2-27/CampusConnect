@@ -1,5 +1,4 @@
 import 'package:group_project_repo/core/theme/app_theme.dart';
-import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/features/settings/ui/controller/theme_controller.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
@@ -40,11 +39,15 @@ class SettingsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
-      floatingActionButton: const CreateEventButton(),
       body: ListenableBuilder(
         listenable: themeController,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             Text('Theme', style: AppTheme.headingSmall(context)),
             const SizedBox(height: 8),
