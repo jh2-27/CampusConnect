@@ -1,6 +1,5 @@
 import '../../../../core/routing/signed_in_scope.dart';
 
-import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
@@ -16,7 +15,6 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      floatingActionButton: const CreateEventButton(),
       appBar: AppBar(title: const Text('Profile')),
       body: _ProfileContent(
         profile: SignedInScope.profileOf(context),
@@ -229,7 +227,12 @@ class _ProfileContentState extends State<_ProfileContent> {
     final colors = ShadTheme.of(context).colorScheme;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 88),
+      padding: EdgeInsets.fromLTRB(
+        24,
+        24,
+        24,
+        24 + MediaQuery.paddingOf(context).bottom,
+      ),
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
