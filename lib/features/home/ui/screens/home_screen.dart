@@ -1,7 +1,6 @@
-import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
+import 'package:group_project_repo/core/routing/signed_in_scope.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
-import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/ui/screens/event_details_screen.dart';
 import 'package:group_project_repo/features/events/ui/widgets/event_card.dart';
@@ -50,49 +49,46 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final colorScheme = ShadTheme.of(context).colorScheme;
 
-    return Scaffold(
-      floatingActionButton: const CreateEventButton(),
-      body: CustomScrollView(
-        slivers: [
-          const CampusAppBar(),
-          SliverPadding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
-            sliver: SliverList.list(
-              children: [
-                Text('My Events', style: AppTheme.headingLarge(context)),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _eventFilter(false, 'Organized'),
-                    _eventFilter(true, 'Joined'),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                StreamBuilder<List<EventModel>>(
-                  key: ObjectKey(_events),
-                  stream: _events,
-                  builder: _buildMyEvents,
-                ),
-                const SizedBox(height: 24),
-                Divider(color: colorScheme.border),
-                const SizedBox(height: 16),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: ShadButton(
-                    onPressed: () => CampusBottomNavBar.select(
-                      context,
-                      CampusDestination.events,
-                    ),
-                    child: const Text('Explore Events'),
+    return CustomScrollView(
+      slivers: [
+        const CampusAppBar(),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 88),
+          sliver: SliverList.list(
+            children: [
+              Text('My Events', style: AppTheme.headingLarge(context)),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _eventFilter(false, 'Organized'),
+                  _eventFilter(true, 'Joined'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              StreamBuilder<List<EventModel>>(
+                key: ObjectKey(_events),
+                stream: _events,
+                builder: _buildMyEvents,
+              ),
+              const SizedBox(height: 24),
+              Divider(color: colorScheme.border),
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: ShadButton(
+                  onPressed: () => SignedInScope.selectTab(
+                    context,
+                    CampusDestination.events,
                   ),
+                  child: const Text('Explore Events'),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 

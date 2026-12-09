@@ -1,4 +1,3 @@
-import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
@@ -31,23 +30,20 @@ class _FacilitiesTabScreenState extends State<FacilitiesTabScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      floatingActionButton: const CreateEventButton(),
-      body: CustomScrollView(
-        slivers: [
-          const CampusAppBar(),
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Text(
-                'Explore Facilities',
-                style: AppTheme.headingLarge(context),
-              ),
+    return CustomScrollView(
+      slivers: [
+        const CampusAppBar(),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Text(
+              'Explore Facilities',
+              style: AppTheme.headingLarge(context),
             ),
           ),
-          _buildFacilities(),
-        ],
-      ),
+        ),
+        _buildFacilities(),
+      ],
     );
   }
 

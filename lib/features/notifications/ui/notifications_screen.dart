@@ -5,7 +5,6 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../../core/routing/signed_in_scope.dart';
 import '../../../core/widgets/navigation/campus_app_bar.dart';
-import '../../../core/widgets/navigation/campus_bottom_nav_bar.dart';
 import '../../auth/services/auth_service.dart';
 import '../../events/services/event_service.dart';
 import '../../events/ui/screens/event_details_screen.dart';
@@ -53,7 +52,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     unawaited(_markRead(item));
     if (item.friendRequest != null) {
       _state!.friendsSection.value = FriendsSection.requests;
-      CampusBottomNavBar.select(context, CampusDestination.friends);
+      SignedInScope.selectTab(context, CampusDestination.friends);
       return;
     }
     _opening = true;
@@ -161,41 +160,39 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: StreamBuilder<List<InboxItem>>(
-        stream: _items,
-        builder: (context, snapshot) => CustomScrollView(
-          slivers: [
-            const CampusAppBar(),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: Wrap(
-                  spacing: 12,
-                  runSpacing: 8,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Notifications',
-                      style: ShadTheme.of(context).textTheme.h2,
+    return StreamBuilder<List<InboxItem>>(
+      stream: _items,
+      builder: (context, snapshot) => CustomScrollView(
+        slivers: [
+          const CampusAppBar(),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    'Notifications',
+                    style: ShadTheme.of(context).textTheme.h2,
+                  ),
+                  ShadButton.outline(
+                    size: ShadButtonSize.sm,
+                    onPressed: !_clearing && snapshot.data?.isNotEmpty == true
+                        ? _clearInbox
+                        : null,
+                    child: Text(
+                      _clearing ? 'Clearing?' : 'Clear notifications',
                     ),
-                    ShadButton.outline(
-                      size: ShadButtonSize.sm,
-                      onPressed: !_clearing && snapshot.data?.isNotEmpty == true
-                          ? _clearInbox
-                          : null,
-                      child: Text(
-                        _clearing ? 'Clearing?' : 'Clear notifications',
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-            _buildInbox(context, snapshot),
-          ],
-        ),
+          ),
+          _buildInbox(context, snapshot),
+        ],
       ),
     );
   }

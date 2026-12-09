@@ -1,55 +1,63 @@
 import 'package:flutter/widgets.dart';
 import 'package:material_ui/material_ui.dart'
-    show NavigationBar, NavigationDestination;
+    show NavigationBar, NavigationBarTheme, NavigationDestination, Theme;
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import '../../routing/signed_in_scope.dart';
 
-enum CampusDestination { home, events, facilities, friends, notifications }
-
 class CampusBottomNavBar extends StatelessWidget {
   const CampusBottomNavBar({super.key});
-
-  static void select(BuildContext context, CampusDestination destination) {
-    final scope = SignedInScope.maybeOf(context);
-    if (scope == null) return;
-    scope.tab.value = destination;
-    Navigator.of(context).popUntil((route) => route.isFirst);
-  }
 
   @override
   Widget build(BuildContext context) {
     final scope = SignedInScope.of(context);
-    final theme = ShadTheme.of(context);
-    return ValueListenableBuilder(
-      valueListenable: scope.tab,
-      builder: (context, selected, _) => NavigationBar(
-        selectedIndex: selected.index,
-        onDestinationSelected: (index) =>
-            select(context, CampusDestination.values[index]),
-        backgroundColor: theme.colorScheme.background,
-        indicatorColor: theme.colorScheme.muted,
-        elevation: 0,
-        height: 72,
-        destinations: const [
-          NavigationDestination(icon: Icon(LucideIcons.house), label: 'Home'),
-          NavigationDestination(
-            icon: Icon(LucideIcons.calendarRange),
-            label: 'Events',
-          ),
-          NavigationDestination(
-            icon: Icon(LucideIcons.buildingComplex),
-            label: 'Facilities',
-          ),
-          NavigationDestination(
-            icon: Icon(LucideIcons.userRoundGroup),
-            label: 'Friends',
-          ),
-          NavigationDestination(
-            icon: _NotificationsIcon(),
-            label: 'Notifications',
-          ),
-        ],
+    final colors = ShadTheme.of(context).colorScheme;
+    final labelStyle = Theme.of(context).textTheme.labelMedium;
+
+    Color foreground(Set<WidgetState> states) =>
+        states.contains(WidgetState.selected)
+        ? colors.foreground
+        : colors.mutedForeground;
+
+    return NavigationBarTheme(
+      data: NavigationBarTheme.of(context).copyWith(
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(size: 24, color: foreground(states)),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => labelStyle?.copyWith(color: foreground(states)),
+        ),
+      ),
+      child: ValueListenableBuilder(
+        valueListenable: scope.tab,
+        builder: (context, selected, _) => NavigationBar(
+          selectedIndex: selected.index,
+          onDestinationSelected: (index) =>
+              SignedInScope.selectTab(context, CampusDestination.values[index]),
+          backgroundColor: colors.background,
+          indicatorColor: colors.muted,
+          elevation: 0,
+          height: 72,
+          destinations: const [
+            NavigationDestination(icon: Icon(LucideIcons.house), label: 'Home'),
+            NavigationDestination(
+              icon: Icon(LucideIcons.calendarRange),
+              label: 'Events',
+            ),
+            NavigationDestination(
+              icon: Icon(LucideIcons.buildingComplex),
+              label: 'Facilities',
+            ),
+            NavigationDestination(
+              icon: Icon(LucideIcons.userRoundGroup),
+              label: 'Friends',
+            ),
+            NavigationDestination(
+              icon: _NotificationsIcon(),
+              label: 'Notifications',
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -7,6 +7,7 @@ import 'package:group_project_repo/core/routing/app_routes.dart';
 import 'package:group_project_repo/core/routing/signed_in_scope.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_app_bar.dart';
 import 'package:group_project_repo/core/widgets/navigation/campus_bottom_nav_bar.dart';
+import 'package:group_project_repo/core/widgets/navigation/campus_tabs.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
@@ -26,6 +27,45 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
+  testWidgets('the tab shell retains event search and scroll position', (
+    tester,
+  ) async {
+    await _mountNavigation(tester, ThemeMode.dark, useCampusTabs: true);
+    expect(find.byType(Scaffold), findsOneWidget);
+    expect(find.text('Create event'), findsOneWidget);
+
+    final eventsTab = find.widgetWithText(NavigationDestination, 'Events');
+    await tester.tap(eventsTab);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'Badminton');
+    await tester.pumpAndSettle();
+
+    final scrollable = find.byWidgetPredicate(
+      (widget) =>
+          widget is Scrollable && widget.axisDirection == AxisDirection.down,
+    );
+    await tester.drag(scrollable, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    final offset = tester.state<ScrollableState>(scrollable).position.pixels;
+    expect(offset, greaterThan(0));
+
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Friends'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create event'), findsNothing);
+
+    await tester.tap(eventsTab);
+    await tester.pumpAndSettle();
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.pixels, offset);
+    position.jumpTo(0);
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller?.text,
+      'Badminton',
+    );
+    expect(find.text('Create event'), findsOneWidget);
+  });
+
   testWidgets('the header centers the logo and shares the friend search', (
     tester,
   ) async {
@@ -299,6 +339,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Badminton'), findsOneWidget);
       expect(_selectedIndex(tester), CampusDestination.notifications.index);
+
+      await tester.tap(find.text('Badminton'));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.widgetWithText(NavigationDestination, 'Notifications'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Event Detail'), findsNothing);
+      expect(find.text('Badminton'), findsOneWidget);
     },
   );
 }
@@ -326,6 +375,7 @@ Future<_Notifications> _mountNavigation(
   ThemeMode mode, {
   Future<void> Function()? onSignOut,
   _Friends? friends,
+  bool useCampusTabs = false,
 }) async {
   tester.view.physicalSize = const Size(360, 720);
   tester.view.devicePixelRatio = 1;
@@ -379,25 +429,27 @@ Future<_Notifications> _mountNavigation(
         AppRoutes.profile: (_) => const Scaffold(body: Text('Profile page')),
         AppRoutes.settings: (_) => const Scaffold(body: Text('Settings page')),
       },
-      home: Scaffold(
-        bottomNavigationBar: const CampusBottomNavBar(),
-        body: ValueListenableBuilder(
-          valueListenable: scope.tab,
-          builder: (context, destination, _) => switch (destination) {
-            CampusDestination.friends => const FriendsTabScreen(),
-            CampusDestination.notifications => NotificationsScreen(
-              eventService: events,
-              authService: auth,
+      home: useCampusTabs
+          ? CampusTabs(authService: auth, eventService: events, state: scope)
+          : Scaffold(
+              bottomNavigationBar: const CampusBottomNavBar(),
+              body: ValueListenableBuilder(
+                valueListenable: scope.tab,
+                builder: (context, destination, _) => switch (destination) {
+                  CampusDestination.friends => const FriendsTabScreen(),
+                  CampusDestination.notifications => NotificationsScreen(
+                    eventService: events,
+                    authService: auth,
+                  ),
+                  _ => const CustomScrollView(
+                    slivers: [
+                      CampusAppBar(),
+                      SliverToBoxAdapter(child: Text('Home content')),
+                    ],
+                  ),
+                },
+              ),
             ),
-            _ => const CustomScrollView(
-              slivers: [
-                CampusAppBar(),
-                SliverToBoxAdapter(child: Text('Home content')),
-              ],
-            ),
-          },
-        ),
-      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -538,19 +590,30 @@ class _Auth implements AuthService {
 
 class _Events implements EventService {
   @override
-  Stream<EventModel?> watchEvent(String eventId) => Stream.value(
-    EventModel(
-      eventId: eventId,
-      title: 'Badminton',
-      description: 'Bring a racket',
-      organizerId: 'organizer',
-      facilityId: 'gym',
-      startAt: DateTime.now().add(const Duration(days: 1)),
-      eventType: EventType.sports,
-      maxParticipants: 4,
-      status: EventStatus.open,
-      eventDuration: 60,
-    ),
+  Stream<List<EventModel>> watchEventsByOrganizer(String uid) =>
+      Stream.value(const []);
+
+  @override
+  Stream<List<EventModel>> watchDiscoverableEvents() => Stream.value([
+    for (var index = 0; index < 12; index++)
+      _event('badminton-$index', 'Badminton $index'),
+  ]);
+
+  @override
+  Stream<EventModel?> watchEvent(String eventId) =>
+      Stream.value(_event(eventId, 'Badminton'));
+
+  EventModel _event(String eventId, String title) => EventModel(
+    eventId: eventId,
+    title: title,
+    description: 'Bring a racket',
+    organizerId: 'organizer',
+    facilityId: 'gym',
+    startAt: DateTime.now().add(const Duration(days: 1)),
+    eventType: EventType.sports,
+    maxParticipants: 4,
+    status: EventStatus.open,
+    eventDuration: 60,
   );
 
   @override

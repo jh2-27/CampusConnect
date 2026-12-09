@@ -6,22 +6,15 @@ import 'package:shadcn_ui/shadcn_ui.dart';
 import 'core/routing/app_routes.dart';
 import 'core/routing/signed_in_scope.dart';
 import 'core/theme/app_theme.dart';
-import 'core/widgets/navigation/campus_bottom_nav_bar.dart';
+import 'core/widgets/navigation/campus_tabs.dart';
 import 'features/auth/services/auth_service.dart';
 import 'features/auth/ui/screens/login_screen.dart';
 import 'features/auth/ui/screens/onboarding_screen.dart';
 import 'features/events/services/event_service.dart';
-import 'features/events/ui/controller/events_controller.dart';
 import 'features/events/ui/screens/create_event_screen.dart';
-import 'features/events/ui/screens/events_screen.dart';
-import 'features/facilities/ui/screens/facilities_tab_screen.dart';
 import 'features/friends/services/friend_service.dart';
-import 'features/friends/ui/screens/friends_tab_screen.dart';
-import 'features/home/ui/controller/home_controller.dart';
-import 'features/home/ui/screens/home_screen.dart';
 import 'features/notifications/repositories/invite_repository.dart';
 import 'features/notifications/repositories/notification_repository.dart';
-import 'features/notifications/ui/notifications_screen.dart';
 import 'features/profile/ui/screens/profile_screen.dart';
 import 'features/settings/ui/controller/theme_controller.dart';
 import 'features/settings/ui/screens/settings_screen.dart';
@@ -157,7 +150,11 @@ class _SignedInAppState extends State<_SignedInApp> {
             child: child!,
           ),
         ),
-        home: _CampusTabs(app: app, state: _state),
+        home: CampusTabs(
+          authService: app.authService,
+          eventService: app.eventService,
+          state: _state,
+        ),
         routes: {
           AppRoutes.createEvent: (_) => CreateEventScreen(
             eventService: app.eventService,
@@ -171,62 +168,4 @@ class _SignedInAppState extends State<_SignedInApp> {
       ),
     );
   }
-}
-
-class _CampusTabs extends StatefulWidget {
-  const _CampusTabs({required this.app, required this.state});
-  final CampusConnectApp app;
-  final SignedInState state;
-
-  @override
-  State<_CampusTabs> createState() => _CampusTabsState();
-}
-
-class _CampusTabsState extends State<_CampusTabs> {
-  final _visited = {CampusDestination.home};
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: widget.state.tab,
-    builder: (context, selected, _) {
-      _visited.add(selected);
-      final app = widget.app;
-      return Scaffold(
-        body: IndexedStack(
-          index: selected.index,
-          children: [
-            for (final tab in CampusDestination.values)
-              if (!_visited.contains(tab))
-                const SizedBox.shrink()
-              else
-                TickerMode(
-                  enabled: tab == selected,
-                  child: switch (tab) {
-                    CampusDestination.home => HomeScreen(
-                      controller: HomeController(
-                        authService: app.authService,
-                        eventService: app.eventService,
-                        userId: widget.state.userId,
-                      ),
-                    ),
-                    CampusDestination.events => EventsScreen(
-                      controller: EventsController(
-                        authService: app.authService,
-                        eventService: app.eventService,
-                      ),
-                    ),
-                    CampusDestination.facilities => const FacilitiesTabScreen(),
-                    CampusDestination.friends => const FriendsTabScreen(),
-                    CampusDestination.notifications => NotificationsScreen(
-                      eventService: app.eventService,
-                      authService: app.authService,
-                    ),
-                  },
-                ),
-          ],
-        ),
-        bottomNavigationBar: const CampusBottomNavBar(),
-      );
-    },
-  );
 }
