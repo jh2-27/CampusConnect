@@ -12,6 +12,7 @@ import 'package:group_project_repo/features/auth/models/user_model.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/services/event_service.dart';
+import 'package:group_project_repo/features/events/ui/screens/create_event_screen.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/facilities/ui/screens/facility_details_screen.dart';
 import 'package:group_project_repo/features/friends/models/friend_requests_model.dart';
@@ -28,6 +29,89 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
+  testWidgets('creating from a facility saves its ID and returns to it', (
+    tester,
+  ) async {
+    final events = _Events();
+    await _mountNavigation(tester, ThemeMode.light, eventService: events);
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+    void openFacility({required bool active}) {
+      unawaited(
+        navigator.push(
+          MaterialPageRoute<void>(
+            builder: (_) => FacilityDetailsScreen(
+              facility: _gym(active: active),
+              authService: _Auth(),
+              eventService: events,
+            ),
+          ),
+        ),
+      );
+    }
+
+    openFacility(active: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    openFacility(active: true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    final picker = find.byWidgetPredicate(
+      (widget) => widget is DropdownButtonFormField<FacilityModel>,
+    );
+    expect(find.text('Campus gym'), findsOneWidget);
+    expect(picker, findsNothing);
+    expect(events.facilityLoads, 0);
+
+    final inputs = find.byType(TextFormField);
+    await tester.enterText(inputs.at(0), 'Campus practice');
+    await tester.enterText(inputs.at(1), 'Bring a racket');
+    await tester.tap(find.text('Event type'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(EventType.sports.value).last);
+    await tester.pumpAndSettle();
+
+    final start = find.text('Choose start date and time');
+    await tester.ensureVisible(start);
+    await tester.tap(start);
+    await tester.pumpAndSettle();
+    final dateDialog = find.byType(DatePickerDialog);
+    final strings = MaterialLocalizations.of(tester.element(dateDialog));
+    await tester.tap(find.byTooltip(strings.inputDateModeButtonLabel));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(of: dateDialog, matching: find.byType(TextField)),
+      strings.formatCompactDate(DateTime.now().add(const Duration(days: 2))),
+    );
+    await tester.tap(find.text(strings.okButtonLabel));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(strings.okButtonLabel));
+    await tester.pumpAndSettle();
+
+    for (final (index, value) in [(2, '60'), (3, '8')]) {
+      await tester.ensureVisible(inputs.at(index));
+      await tester.enterText(inputs.at(index), value);
+    }
+    final submit = find.widgetWithText(ShadButton, 'Create event');
+    await tester.ensureVisible(submit);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(events.createdFacilityId, 'gym');
+    expect(find.text('Event Detail'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Explore events here'), findsOneWidget);
+
+    unawaited(navigator.pushNamed<void>(AppRoutes.createEvent));
+    await tester.pumpAndSettle();
+    expect(picker, findsOneWidget);
+    expect(events.facilityLoads, 1);
+  });
+
   testWidgets('facility events filter by facility and preserve the Back path', (
     tester,
   ) async {
@@ -423,6 +507,7 @@ Future<_Notifications> _mountNavigation(
   Future<void> Function()? onSignOut,
   _Friends? friends,
   bool useCampusTabs = false,
+  _Events? eventService,
 }) async {
   tester.view.physicalSize = const Size(360, 720);
   tester.view.devicePixelRatio = 1;
@@ -444,7 +529,7 @@ Future<_Notifications> _mountNavigation(
     notifications,
   );
   final auth = _Auth();
-  final events = _Events();
+  final events = eventService ?? _Events();
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
     scope.dispose();
@@ -473,6 +558,12 @@ Future<_Notifications> _mountNavigation(
         child: child!,
       ),
       routes: {
+        AppRoutes.createEvent: (context) => CreateEventScreen(
+          eventService: events,
+          authService: auth,
+          organizerId: scope.userId,
+          facility: ModalRoute.settingsOf(context)?.arguments as FacilityModel?,
+        ),
         AppRoutes.profile: (_) => const Scaffold(body: Text('Profile page')),
         AppRoutes.settings: (_) => const Scaffold(body: Text('Settings page')),
       },
@@ -636,6 +727,31 @@ class _Auth implements AuthService {
 }
 
 class _Events implements EventService {
+  int facilityLoads = 0;
+  String? createdFacilityId;
+
+  @override
+  Future<List<FacilityModel>> getActiveFacilities() async {
+    facilityLoads++;
+    return [_gym(active: true)];
+  }
+
+  @override
+  Future<EventModel> createEvent({
+    required String title,
+    required String description,
+    required String organizerId,
+    required String facilityId,
+    required EventType eventType,
+    required DateTime startAt,
+    required int maxParticipants,
+    required int eventDuration,
+    EventStatus status = EventStatus.open,
+  }) async {
+    createdFacilityId = facilityId;
+    return _event('new-event', title, facilityId: facilityId);
+  }
+
   @override
   Stream<List<EventModel>> watchEventsByOrganizer(String uid) =>
       Stream.value(const []);
@@ -677,3 +793,12 @@ class _Events implements EventService {
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
+
+FacilityModel _gym({required bool active}) => FacilityModel(
+  facilityId: 'gym',
+  name: 'Campus gym',
+  description: 'Indoor courts',
+  location: 'Main campus',
+  facilityType: 'Gym',
+  isActive: active,
+);
