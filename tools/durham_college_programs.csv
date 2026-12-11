@@ -1,0 +1,117 @@
+ID,Faculty,Program Name,Active
+business-fundamentals,Faculty of Business and Information Technology,Business Fundamentals,true
+computer-foundations,Faculty of Business and Information Technology,Computer Foundations,true
+office-administration,Faculty of Business and Information Technology,Office Administration,true
+accounting,Faculty of Business and Information Technology,Accounting,true
+accounting-administration,Faculty of Business and Information Technology,Accounting Administration,true
+cloud-and-information-technology-systems,Faculty of Business and Information Technology,Cloud and Information Technology Systems,true
+computer-programming,Faculty of Business and Information Technology,Computer Programming,true
+computer-programming-and-analysis,Faculty of Business and Information Technology,Computer Programming and Analysis,true
+computer-systems-technician,Faculty of Business and Information Technology,Computer Systems Technician,true
+computer-systems-technology,Faculty of Business and Information Technology,Computer Systems Technology,true
+cosmetic-techniques-and-management,Faculty of Business and Information Technology,Cosmetic Techniques and Management,true
+entrepreneurship-and-small-business,Faculty of Business and Information Technology,Entrepreneurship and Small Business,true
+esthetician,Faculty of Business and Information Technology,Esthetician,true
+event-planning,Faculty of Business and Information Technology,Event Planning,true
+finance,Faculty of Business and Information Technology,Finance,true
+finance-administration,Faculty of Business and Information Technology,Finance Administration,true
+sport-administration,Faculty of Business and Information Technology,Sport Administration,true
+sport-management,Faculty of Business and Information Technology,Sport Management,true
+supply-chain-and-operations,Faculty of Business and Information Technology,Supply Chain and Operations,true
+supply-chain-and-operations-management,Faculty of Business and Information Technology,Supply Chain and Operations Management,true
+artificial-intelligence-analysis-design-and-implementation,Faculty of Business and Information Technology,"Artificial Intelligence Analysis, Design and Implementation",true
+cybersecurity,Faculty of Business and Information Technology,Cybersecurity,true
+gis-for-data-analytics,Faculty of Business and Information Technology,GIS for Data Analytics,true
+human-resources,Faculty of Business and Information Technology,Human Resources,true
+human-resources-administration,Faculty of Business and Information Technology,Human Resources Administration,true
+human-resources-management,Faculty of Business and Information Technology,Human Resources Management,true
+marketing,Faculty of Business and Information Technology,Marketing,true
+marketing-administration,Faculty of Business and Information Technology,Marketing Administration,true
+marketing-management,Faculty of Business and Information Technology,Marketing Management,true
+project-management,Faculty of Business and Information Technology,Project Management,true
+sport-business-management,Faculty of Business and Information Technology,Sport Business Management,true
+artificial-intelligence,Faculty of Business and Information Technology,Artificial Intelligence,true
+bachelor-of-business-administration-human-resources-management,Faculty of Business and Information Technology,Bachelor of Business Administration (Human Resources Management),true
+animal-care,Faculty of Health Sciences,Animal Care,true
+dental-assisting-levels-i-and-ii,Faculty of Health Sciences,Dental Assisting (Levels I and II),true
+dental-office-administration,Faculty of Health Sciences,Dental Office Administration,true
+emergency-services-fundamentals,Faculty of Health Sciences,Emergency Services Fundamentals,true
+personal-support-worker,Faculty of Health Sciences,Personal Support Worker,true
+pre-health-sciences-pathway-to-advanced-diplomas-and-degrees,Faculty of Health Sciences,Pre-Health Sciences Pathway to Advanced Diplomas and Degrees,true
+pre-health-sciences-pathway-to-certificates-and-diplomas,Faculty of Health Sciences,Pre-Health Sciences Pathway to Certificates and Diplomas,true
+fitness-and-health-promotion,Faculty of Health Sciences,Fitness and Health Promotion,true
+occupational-therapist-assistant-and-physiotherapist-assistant,Faculty of Health Sciences,Occupational Therapist Assistant and Physiotherapist Assistant,true
+paramedic,Faculty of Health Sciences,Paramedic,true
+practical-nursing,Faculty of Health Sciences,Practical Nursing,true
+recreation-therapy,Faculty of Health Sciences,Recreation Therapy,true
+dental-hygiene,Faculty of Health Sciences,Dental Hygiene,true
+massage-therapy,Faculty of Health Sciences,Massage Therapy,true
+clinical-bioinformatics,Faculty of Health Sciences,Clinical Bioinformatics,true
+communicative-disorders-assistant,Faculty of Health Sciences,Communicative Disorders Assistant,true
+critical-care-nursing,Faculty of Health Sciences,Critical Care Nursing,true
+nursing,Faculty of Health Sciences,Nursing,true
+culinary-skills,Faculty of Hospitality and Horticultural Science,Culinary Skills,true
+hospitality-skills,Faculty of Hospitality and Horticultural Science,Hospitality Skills,true
+culinary-management,Faculty of Hospitality and Horticultural Science,Culinary Management,true
+horticulture,Faculty of Hospitality and Horticultural Science,Horticulture,true
+horticulture-technician,Faculty of Hospitality and Horticultural Science,Horticulture Technician,true
+hospitality,Faculty of Hospitality and Horticultural Science,Hospitality,true
+general-arts-and-science,Faculty of Liberal Studies,General Arts and Science,true
+film-and-motion-design,"Faculty of Media, Art and Design",Film and Motion Design,true
+foundations-in-art-and-design,"Faculty of Media, Art and Design",Foundations in Art and Design,true
+advertising-and-promotion,"Faculty of Media, Art and Design",Advertising and Promotion,true
+broadcasting,"Faculty of Media, Art and Design",Broadcasting,true
+interior-decorating,"Faculty of Media, Art and Design",Interior Decorating,true
+journalism,"Faculty of Media, Art and Design",Journalism,true
+journalism-and-creative-writing,"Faculty of Media, Art and Design",Journalism and Creative Writing,true
+music-business,"Faculty of Media, Art and Design",Music Business,true
+photography,"Faculty of Media, Art and Design",Photography,true
+video-production,"Faculty of Media, Art and Design",Video Production,true
+web-development,"Faculty of Media, Art and Design",Web Development,true
+animation,"Faculty of Media, Art and Design",Animation,true
+fine-arts,"Faculty of Media, Art and Design",Fine Arts,true
+game,"Faculty of Media, Art and Design",Game,true
+graphic-design,"Faculty of Media, Art and Design",Graphic Design,true
+civil-engineering-technician,Faculty of Science and Engineering Technology,Civil Engineering Technician,true
+environmental-technician,Faculty of Science and Engineering Technology,Environmental Technician,true
+mechanical-engineering-technician,Faculty of Science and Engineering Technology,Mechanical Engineering Technician,true
+architectural-technology,Faculty of Science and Engineering Technology,Architectural Technology,true
+biomedical-engineering-technology,Faculty of Science and Engineering Technology,Biomedical Engineering Technology,true
+biotechnology,Faculty of Science and Engineering Technology,Biotechnology,true
+chemical-engineering-technology,Faculty of Science and Engineering Technology,Chemical Engineering Technology,true
+civil-engineering-technology,Faculty of Science and Engineering Technology,Civil Engineering Technology,true
+electromechanical-engineering-technology,Faculty of Science and Engineering Technology,Electromechanical Engineering Technology,true
+mechanical-engineering-technology,Faculty of Science and Engineering Technology,Mechanical Engineering Technology,true
+construction-management,Faculty of Science and Engineering Technology,Construction Management,true
+crane-operation-rigging-and-construction-techniques,Faculty of Skilled Trades and Apprenticeship,"Crane Operation, Rigging and Construction Techniques",true
+electrical-techniques,Faculty of Skilled Trades and Apprenticeship,Electrical Techniques,true
+gas-technician-2,Faculty of Skilled Trades and Apprenticeship,Gas Technician 2,true
+heating-ventilation-and-air-conditioning-techniques-hvac,Faculty of Skilled Trades and Apprenticeship,"Heating, Ventilation and Air Conditioning Techniques (HVAC)",true
+mechanical-techniques,Faculty of Skilled Trades and Apprenticeship,Mechanical Techniques,true
+power-engineering-techniques,Faculty of Skilled Trades and Apprenticeship,Power Engineering Techniques,true
+trades-fundamentals,Faculty of Skilled Trades and Apprenticeship,Trades Fundamentals,true
+automotive-technician,Faculty of Skilled Trades and Apprenticeship,Automotive Technician,true
+carpentry,Faculty of Skilled Trades and Apprenticeship,Carpentry,true
+carpentry-and-renovation-technician,Faculty of Skilled Trades and Apprenticeship,Carpentry and Renovation Technician,true
+electric-drive-vehicle-technician,Faculty of Skilled Trades and Apprenticeship,Electric Drive Vehicle Technician,true
+electrical-engineering-technician,Faculty of Skilled Trades and Apprenticeship,Electrical Engineering Technician,true
+mechanical-technician,Faculty of Skilled Trades and Apprenticeship,Mechanical Technician,true
+welding-engineering-technician,Faculty of Skilled Trades and Apprenticeship,Welding Engineering Technician,true
+community-integration-through-co-operative-education,Faculty of Social and Community Services,Community Integration Through Co-operative Education,true
+firefighter,Faculty of Social and Community Services,Firefighter,true
+9-1-1-emergency-and-call-centre-communications,Faculty of Social and Community Services,9-1-1 Emergency and Call Centre Communications,true
+behavioural-science-technician,Faculty of Social and Community Services,Behavioural Science Technician,true
+developmental-services-worker,Faculty of Social and Community Services,Developmental Services Worker,true
+early-childhood-education,Faculty of Social and Community Services,Early Childhood Education,true
+law-clerk,Faculty of Social and Community Services,Law Clerk,true
+paralegal,Faculty of Social and Community Services,Paralegal,true
+police-foundations,Faculty of Social and Community Services,Police Foundations,true
+protection-security-and-investigation,Faculty of Social and Community Services,"Protection, Security and Investigation",true
+social-service-worker,Faculty of Social and Community Services,Social Service Worker,true
+child-and-youth-care,Faculty of Social and Community Services,Child and Youth Care,true
+fire-prevention-and-technology,Faculty of Social and Community Services,Fire Prevention and Technology,true
+addictions-and-mental-health,Faculty of Social and Community Services,Addictions and Mental Health,true
+advanced-law-enforcement-and-investigations,Faculty of Social and Community Services,Advanced Law Enforcement and Investigations,true
+autism-and-behavioural-sciences,Faculty of Social and Community Services,Autism and Behavioural Sciences,true
+behavioural-science,Faculty of Social and Community Services,Behavioural Science,true
+community-mental-health,Faculty of Social and Community Services,Community Mental Health,true

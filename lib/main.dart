@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 
 import 'app.dart';
+import 'features/auth/repositories/program_repository.dart';
 import 'features/auth/repositories/user_repository.dart';
 import 'features/auth/services/auth_service.dart';
 import 'features/events/repositories/event_repository.dart';
@@ -21,7 +22,10 @@ void main() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final userRepository = UserRepository();
-  final authService = AuthService(userRepository: userRepository);
+  final authService = AuthService(
+    userRepository: userRepository,
+    programRepository: ProgramRepository(),
+  );
   final themeController = await ThemeController.load();
 
   final eventService = EventService(

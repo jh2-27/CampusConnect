@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:group_project_repo/core/widgets/navigation/create_event_button.dart';
 
 import '../../../../core/routing/signed_in_scope.dart';
@@ -29,6 +31,7 @@ class EventDetailsScreen extends StatefulWidget {
     required this.eventService,
     required this.authService,
     this.facility,
+    this.now = DateTime.now,
   });
 
   final EventModel? event;
@@ -37,6 +40,7 @@ class EventDetailsScreen extends StatefulWidget {
   final EventService eventService;
   final AuthService authService;
   final FacilityModel? facility;
+  final DateTime Function() now;
 
   @override
   State<EventDetailsScreen> createState() => _EventDetailsScreenState();
@@ -52,58 +56,100 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
   bool _saving = false;
   bool _declinedInvite = false;
   final _facilities = <String, Future<FacilityModel?>>{};
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late final AppLifecycleListener _lifecycle;
+  Timer? _availabilityTimer;
+  DateTime? _refreshAt;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _refreshAvailability);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _availabilityTimer?.cancel();
+    super.dispose();
+  }
+
+  void _refreshAvailability() {
+    if (!mounted) return;
+    setState(() {
+      _availabilityTimer?.cancel();
+      _refreshAt = null;
+    });
+  }
+
+  void _scheduleAvailabilityRefresh(DateTime? boundary, DateTime now) {
+    if (_refreshAt == boundary) return;
+    _availabilityTimer?.cancel();
+    _refreshAt = boundary;
+    _availabilityTimer = boundary == null
+        ? null
+        : Timer(boundary.difference(now), _refreshAvailability);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = ShadTheme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: const BackButton(),
-        title: const Text('Event Detail'),
+    return ScaffoldMessenger(
+      key: _messenger,
+      child: Scaffold(
+        appBar: AppBar(
+          leading: const BackButton(),
+          title: const Text('Event Detail'),
+        ),
+        floatingActionButton: const CreateEventButton(),
+        backgroundColor: colors.background,
+        body: StreamBuilder<EventModel?>(
+          stream: _events,
+          initialData: widget.event,
+          builder: (context, snapshot) {
+            final now = widget.now();
+            final event = snapshot.hasError ? null : snapshot.data;
+            DateTime? boundary;
+            if (event != null) {
+              if (event.startAt.isAfter(now)) {
+                boundary = event.startAt;
+              } else if (event.endAt.isAfter(now)) {
+                boundary = event.endAt;
+              }
+            }
+            _scheduleAvailabilityRefresh(boundary, now);
+            if (snapshot.hasError) {
+              return const Center(child: Text('Could not load the event.'));
+            }
+            if (event == null &&
+                snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: SizedBox(width: 140, child: ShadProgress()),
+              );
+            }
+            if (event == null) {
+              return const Center(
+                child: Text('This event is no longer available.'),
+              );
+            }
+            return _buildDetails(event, now);
+          },
+        ),
+        bottomNavigationBar: const CampusBottomNavBar(),
       ),
-      floatingActionButton: const CreateEventButton(),
-      backgroundColor: colors.background,
-      body: StreamBuilder<EventModel?>(
-        stream: _events,
-        initialData: widget.event,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return const Center(child: Text('Could not load the event.'));
-          }
-          final event = snapshot.data;
-          if (event == null &&
-              snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(
-              child: SizedBox(width: 140, child: ShadProgress()),
-            );
-          }
-          if (event == null) {
-            return const Center(
-              child: Text('This event is no longer available.'),
-            );
-          }
-          return _buildDetails(event);
-        },
-      ),
-      bottomNavigationBar: const CampusBottomNavBar(),
     );
   }
 
-  Widget _buildDetails(EventModel event) {
+  Widget _buildDetails(EventModel event, DateTime now) {
     final theme = ShadTheme.of(context);
     final colors = theme.colorScheme;
     final userId = _controller.userId;
     final isOrganizer = userId == event.organizerId;
     final joined = event.participantIds.contains(userId);
-    final canJoin =
-        userId != null &&
-        event.status == EventStatus.open &&
-        event.participantCount < event.maxParticipants &&
-        event.startAt.isAfter(DateTime.now());
-    final ended = !event.startAt
-        .add(Duration(minutes: event.eventDuration))
-        .isAfter(DateTime.now());
+    final availability = event.availabilityAt(now);
+    final isUpcoming = event.startAt.isAfter(now);
+    final ended = !event.endAt.isAfter(now);
     final signedIn = SignedInScope.maybeOf(context);
     final facilityPreview = widget.facility?.facilityId == event.facilityId
         ? widget.facility
@@ -121,7 +167,11 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 88),
           children: [
-            _EventSummary(event: event, facility: facility),
+            _EventSummary(
+              event: event,
+              facility: facility,
+              availability: availability,
+            ),
             const SizedBox(height: 24),
             Text(
               'About this activity',
@@ -192,7 +242,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
             _InformationTile(
               icon: Icons.check_circle_outline_rounded,
               title: 'Availability',
-              value: _statusLabel(event.status),
+              value: availability.label,
             ),
             const SizedBox(height: 20),
             if (isOrganizer) ...[
@@ -201,7 +251,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                 runSpacing: 8,
                 children: [
                   ShadButton.outline(
-                    onPressed: !_saving && event.startAt.isAfter(DateTime.now())
+                    onPressed: !_saving && isUpcoming
                         ? () => showShadSheet<void>(
                             context: context,
                             builder: (_) => EditEventSheet(
@@ -215,7 +265,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
                   ),
                   if (signedIn != null &&
                       event.status == EventStatus.open &&
-                      event.startAt.isAfter(DateTime.now()))
+                      isUpcoming)
                     ShadButton(
                       onPressed: _saving
                           ? null
@@ -241,16 +291,21 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
               ],
             ] else if (joined && !ended)
               ShadButton.outline(
-                onPressed: _saving ? null : _leaveEvent,
+                onPressed: _saving ? null : () => _leaveEvent(event),
                 child: const Text('Leave event'),
               )
-            else if (!joined)
+            else if (!joined && availability == EventAvailability.open)
               ShadButton(
                 width: double.infinity,
-                onPressed: !_saving && canJoin
-                    ? () => _runAction(_controller.join)
+                onPressed: !_saving && userId != null
+                    ? () => _joinEvent(event)
                     : null,
                 child: const Text('Join event'),
+              )
+            else if (!joined)
+              _JoinAvailability(
+                availability: availability,
+                startAt: event.startAt,
               ),
             if (signedIn != null &&
                 !joined &&
@@ -308,10 +363,24 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     );
   }
 
-  Future<void> _leaveEvent() async {
+  Future<void> _joinEvent(EventModel event) async {
+    if (event.availabilityAt(widget.now()) != EventAvailability.open) {
+      _refreshAvailability();
+      return;
+    }
+    await _runAction(_controller.join);
+  }
+
+  Future<void> _leaveEvent(EventModel event) async {
+    final availability = event.availabilityAt(widget.now());
+    final canOfferSpot =
+        availability == EventAvailability.open ||
+        availability == EventAvailability.full;
     if (await _confirm(
       'Leave event?',
-      'Your spot will become available to someone else.',
+      canOfferSpot
+          ? 'Your spot will become available to someone else.'
+          : 'You’ll be removed from the participant list.',
       'Leave',
     )) {
       await _runAction(_controller.leave);
@@ -391,8 +460,7 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
         final message = error is StateError
             ? error.message
             : 'Could not update the event. Try again.';
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(message)));
+        _messenger.currentState?.showSnackBar(SnackBar(content: Text(message)));
       }
       return false;
     } finally {
@@ -442,22 +510,63 @@ class _EventDetailsScreenState extends State<EventDetailsScreen> {
     return '$hours ${hours == 1 ? 'hour' : 'hours'} '
         '$remainingMinutes min';
   }
+}
 
-  String _statusLabel(EventStatus status) {
-    return switch (status) {
-      EventStatus.open => 'Open',
-      EventStatus.full => 'Full',
-      EventStatus.cancelled => 'Cancelled',
-      EventStatus.completed => 'Completed',
+extension on EventAvailability {
+  String get label => switch (this) {
+    EventAvailability.open => 'Open',
+    EventAvailability.full => 'Full',
+    EventAvailability.inProgress => 'In progress',
+    EventAvailability.ended => 'Ended',
+    EventAvailability.cancelled => 'Cancelled',
+  };
+}
+
+class _JoinAvailability extends StatelessWidget {
+  const _JoinAvailability({required this.availability, required this.startAt});
+
+  final EventAvailability availability;
+  final DateTime startAt;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = switch (availability) {
+      EventAvailability.inProgress =>
+        'Joining closed. This event started at ${_startTime(context)}.',
+      EventAvailability.open => 'Open',
+      _ => 'Event ${availability.label.toLowerCase()}',
     };
+    return Semantics(
+      liveRegion: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Text(
+          message,
+          textAlign: TextAlign.center,
+          style: AppTheme.body(context)
+              .copyWith(color: ShadTheme.of(context).colorScheme.foreground),
+        ),
+      ),
+    );
   }
+
+  String _startTime(BuildContext context) =>
+      MaterialLocalizations.of(context).formatTimeOfDay(
+        TimeOfDay.fromDateTime(startAt),
+        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+      );
 }
 
 class _EventSummary extends StatelessWidget {
-  const _EventSummary({required this.event, required this.facility});
+  const _EventSummary({
+    required this.event,
+    required this.facility,
+    required this.availability,
+  });
 
   final EventModel event;
   final FacilityModel? facility;
+  final EventAvailability availability;
 
   @override
   Widget build(BuildContext context) {
@@ -527,13 +636,13 @@ class _EventSummary extends StatelessWidget {
                     Icon(
                       Icons.circle,
                       size: 8,
-                      color: event.status == EventStatus.open
+                      color: availability == EventAvailability.open
                           ? Colors.greenAccent
                           : Colors.white70,
                     ),
                     const SizedBox(width: 6),
                     Text(
-                      event.status.value,
+                      availability.label,
                       style: AppTheme.caption(context).copyWith(
                         color: Colors.white70,
                         fontWeight: FontWeight.w600,

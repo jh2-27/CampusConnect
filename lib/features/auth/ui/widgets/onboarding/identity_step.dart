@@ -1,3 +1,5 @@
+import '../program_picker.dart';
+
 import 'package:group_project_repo/core/theme/app_theme.dart';
 import 'package:group_project_repo/features/auth/ui/controller/onboarding_controller.dart';
 import 'package:group_project_repo/features/auth/ui/widgets/onboarding/onboarding_input_field.dart';
@@ -43,9 +45,10 @@ class IdentityStep extends StatelessWidget {
           onChanged: (_) => controller.clearError(),
         ),
         const SizedBox(height: 14),
-        OnboardingField(
+        ProgramPicker(
           label: 'Program / Major *',
-          placeholder: 'e.g. Computer Programming',
+          loadPrograms: controller.authService.loadPrograms,
+          onSelection: controller.selectProgram,
           controller: controller.programNameController,
           enabled: !controller.isSaving,
         ),

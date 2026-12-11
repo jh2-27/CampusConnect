@@ -69,7 +69,7 @@ Notifications include:
 - Event time or description updates for activities you joined.
 - Incoming friend requests.
 
-Open an item to navigate to the related activity or friend requests. Opening an item marks it read. **Clear notifications** hides items up to the clear time; it does not delete the underlying activity or friend request. The navigation icon indicates unread items.
+Open an item to navigate to the related activity or friend requests. Opening an item marks it read. **Clear** hides items up to the clear time; it does not delete the underlying activity or friend request. The navigation icon indicates unread items.
 
 After an activity has ended, its organizer and participants can use **Connect after the meetup**. Participants may opt in to let other people from that meetup find their profile, and can hide it again. The organizer is shown as visible for that meetup.
 

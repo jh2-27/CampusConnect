@@ -2,6 +2,8 @@ import 'package:group_project_repo/features/auth/models/user_model.dart'; // Adj
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/program.dart';
+
 class OnboardingController extends ChangeNotifier {
   final AuthService authService;
   final String email;
@@ -24,6 +26,26 @@ class OnboardingController extends ChangeNotifier {
   final displayNameController = TextEditingController();
   final usernameController = TextEditingController();
   final programNameController = TextEditingController();
+
+  Program? selectedProgram;
+
+  void selectProgram(Program? program) {
+    selectedProgram = program;
+    clearError();
+  }
+
+  bool get _validProgram =>
+      selectedProgram != null &&
+      programNameController.text == selectedProgram!.name;
+
+  bool get _validIdentity =>
+      displayNameController.text.trim().isNotEmpty &&
+      usernameController.text.trim().isNotEmpty &&
+      _validProgram;
+
+  String get _identityError => _validProgram
+      ? 'Enter your display name and username.'
+      : 'Choose a valid program from the list.';
 
   // Step 2: About & Photo
   final bioController = TextEditingController();
@@ -50,9 +72,7 @@ class OnboardingController extends ChangeNotifier {
 
   bool canProceed() {
     if (_currentStep == 0) {
-      return displayNameController.text.trim().isNotEmpty &&
-          usernameController.text.trim().isNotEmpty &&
-          programNameController.text.trim().isNotEmpty;
+      return _validIdentity;
     }
     return true;
   }
@@ -60,8 +80,7 @@ class OnboardingController extends ChangeNotifier {
   void nextStep() {
     clearError();
     if (_currentStep == 0 && !canProceed()) {
-      _errorMessage =
-          'Please fill out your display name, username, and program.';
+      _errorMessage = _identityError;
       notifyListeners();
       return;
     }
@@ -102,8 +121,9 @@ class OnboardingController extends ChangeNotifier {
     required String userId,
     required String email,
   }) async {
-    if (!canProceed()) {
-      _errorMessage = 'Please complete all required fields.';
+    if (!_validIdentity) {
+      _currentStep = 0;
+      _errorMessage = _identityError;
       notifyListeners();
       return false;
     }
@@ -145,7 +165,7 @@ class OnboardingController extends ChangeNotifier {
         email: email,
         displayName: displayNameController.text.trim(),
         username: usernameController.text.trim(),
-        programName: programNameController.text.trim(),
+        programName: selectedProgram!.name,
         bio: bioController.text.trim().isEmpty
             ? null
             : bioController.text.trim(),
@@ -154,11 +174,22 @@ class OnboardingController extends ChangeNotifier {
         createdAt: DateTime.now(),
       );
 
-      await authService.completeOnboarding(updatedUser);
+      await authService.completeOnboarding(
+        updatedUser,
+        programId: selectedProgram!.id,
+      );
 
       _isSaving = false;
       notifyListeners();
       return true;
+    } on ProgramUnavailable catch (e) {
+      selectedProgram = null;
+      programNameController.clear();
+      _currentStep = 0;
+      _errorMessage = e.toString();
+      _isSaving = false;
+      notifyListeners();
+      return false;
     } catch (e) {
       _errorMessage = e.toString();
       _isSaving = false;

@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
-const { test } = require('node:test');
+const { execFileSync } = require('node:child_process');
+const { before, test } = require('node:test');
 
 const project = process.env.GCLOUD_PROJECT || 'demo-campusconnect';
 const host = process.env.FIRESTORE_EMULATOR_HOST;
@@ -57,7 +58,13 @@ function query(token, collectionId, fieldPath, id, orderBy) {
   });
 }
 
-async function student(name) {
+before(() => {
+  for (let i = 0; i < 2; i++) {
+    execFileSync('python', ['tools/import_programs.py', '--project', project], { stdio: 'inherit' });
+  }
+});
+
+async function register(name) {
   const email = name + '-' + Date.now() + '@example.test';
   const response = await fetch('http://' + authHost + '/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-key', {
     method: 'POST',
@@ -66,6 +73,11 @@ async function student(name) {
   });
   const { localId: uid, idToken: token } = await response.json();
   assert.ok(uid, 'Auth emulator must create a user');
+  return { uid, token, email };
+}
+
+async function student(name) {
+  const { uid, token, email } = await register(name);
   const account = { userId: uid, email, username: name, displayName: name, photoUrl: null };
   await commit(token, [
     write('users/' + uid, account),
@@ -192,4 +204,17 @@ test('social records enforce ownership and permit the full event workflow', asyn
   ]);
   await commit(guest.token, [remove(friendshipPath)]);
   await run(guest.token, '/' + socialsPath, undefined, 403);
+});
+
+test('signed-in onboarding students can read the imported catalog before creating a profile', async () => {
+  const { token } = await register('programs');
+  const options = await run(token, ':runQuery', {
+    structuredQuery: { from: [{ collectionId: 'programs' }] },
+  });
+  assert.equal(options.length, 116);
+  assert.equal(new Set(options.map(row => row.document.fields.faculty.stringValue)).size, 8);
+  await commit(token, [write('programs/new', { active: true, name: 'Invented' })], 403);
+  await run(token, '/programs/computer-programming');
+  const anonymous = await fetch(base + '/programs/computer-programming');
+  assert.equal(anonymous.status, 403);
 });

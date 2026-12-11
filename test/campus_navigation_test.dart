@@ -13,6 +13,7 @@ import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/events/models/event_model.dart';
 import 'package:group_project_repo/features/events/services/event_service.dart';
 import 'package:group_project_repo/features/events/ui/screens/create_event_screen.dart';
+import 'package:group_project_repo/features/events/ui/screens/event_details_screen.dart';
 import 'package:group_project_repo/features/facilities/models/facility_model.dart';
 import 'package:group_project_repo/features/facilities/ui/screens/facility_details_screen.dart';
 import 'package:group_project_repo/features/friends/models/friend_requests_model.dart';
@@ -29,6 +30,196 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 void main() {
+  test('event availability uses inclusive start and end times', () {
+    final start = DateTime(2026, 12, 3, 10);
+    const tick = Duration(microseconds: 1);
+    final event = _detailEvent(start);
+    expect(event.availabilityAt(start.subtract(tick)), EventAvailability.open);
+    expect(event.availabilityAt(start), EventAvailability.inProgress);
+    expect(event.availabilityAt(start.add(tick)), EventAvailability.inProgress);
+    expect(
+      event.availabilityAt(event.endAt.subtract(tick)),
+      EventAvailability.inProgress,
+    );
+    expect(event.availabilityAt(event.endAt), EventAvailability.ended);
+    expect(
+      event.availabilityAt(event.endAt.add(tick)),
+      EventAvailability.ended,
+    );
+
+    final full = _detailEvent(start, status: EventStatus.full);
+    expect(full.availabilityAt(start.subtract(tick)), EventAvailability.full);
+    expect(full.availabilityAt(start), EventAvailability.inProgress);
+    expect(full.availabilityAt(event.endAt), EventAvailability.ended);
+    expect(
+      _detailEvent(
+        start,
+        participants: ['student'],
+      ).availabilityAt(start.subtract(tick)),
+      EventAvailability.full,
+    );
+    expect(
+      _detailEvent(
+        start,
+        status: EventStatus.completed,
+      ).availabilityAt(start.subtract(tick)),
+      EventAvailability.ended,
+    );
+    expect(
+      _detailEvent(
+        start,
+        status: EventStatus.cancelled,
+      ).availabilityAt(event.endAt),
+      EventAvailability.cancelled,
+    );
+  });
+
+  testWidgets('an ended event stored as open explains why joining is closed', (
+    tester,
+  ) async {
+    final events = _Events();
+    await _mountNavigation(tester, ThemeMode.dark, eventService: events);
+    final start = tester.binding.clock.now().subtract(const Duration(days: 1));
+    await _openEventDetails(tester, events, _detailEvent(start));
+
+    expect(find.text('Ended'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Event ended'), 180);
+    expect(find.text('Ended'), findsOneWidget);
+    expect(find.text('Open'), findsNothing);
+    expect(find.text('Join event'), findsNothing);
+  });
+
+  testWidgets('event detail follows a rescheduled start and end on screen', (
+    tester,
+  ) async {
+    final events = _Events();
+    await _mountNavigation(tester, ThemeMode.light, eventService: events);
+    final oldStart = tester.binding.clock.now().add(const Duration(minutes: 2));
+    final start = oldStart.add(const Duration(minutes: 3));
+    await _openEventDetails(tester, events, _detailEvent(oldStart));
+    final join = find.widgetWithText(ShadButton, 'Join event');
+    await tester.scrollUntilVisible(join, 180);
+    events.detailUpdates.add(_detailEvent(start));
+    await tester.pump();
+
+    await tester.pump(oldStart.difference(tester.binding.clock.now()));
+    expect(tester.widget<ShadButton>(join).onPressed, isNotNull);
+    await tester.pump(start.difference(tester.binding.clock.now()));
+    expect(join, findsNothing);
+    final closed = find.textContaining('Joining closed. This event started at');
+    expect(closed, findsOneWidget);
+    expect(find.text('In progress'), findsOneWidget);
+    await tester.pump(const Duration(hours: 1));
+    expect(closed, findsNothing);
+    expect(find.text('Event ended'), findsOneWidget);
+  });
+
+  testWidgets('event detail refreshes after resuming past the cutoff', (
+    tester,
+  ) async {
+    final events = _Events();
+    await _mountNavigation(tester, ThemeMode.light, eventService: events);
+    final start = tester.binding.clock.now().add(const Duration(minutes: 5));
+    var elapsedWhileInactive = Duration.zero;
+    await _openEventDetails(
+      tester,
+      events,
+      _detailEvent(start),
+      now: () => tester.binding.clock.now().add(elapsedWhileInactive),
+    );
+    await tester.scrollUntilVisible(find.text('Join event'), 180);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    elapsedWhileInactive = const Duration(hours: 2);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(find.text('Join event'), findsNothing);
+    expect(find.text('Event ended'), findsOneWidget);
+  });
+
+  testWidgets('failed join across the start leaves the cutoff visible', (
+    tester,
+  ) async {
+    final response = Completer<void>();
+    final events = _Events(joinResponse: response.future);
+    await _mountNavigation(tester, ThemeMode.light, eventService: events);
+    final start = tester.binding.clock.now().add(const Duration(minutes: 2));
+    await _openEventDetails(tester, events, _detailEvent(start));
+    final join = find.text('Join event');
+    await tester.scrollUntilVisible(join, 180);
+    await tester.drag(find.byType(ListView), const Offset(0, -160));
+    await tester.pumpAndSettle();
+    await tester.tap(join);
+    expect(events.joinedEventId, 'detail-event');
+    await tester.pump(start.difference(tester.binding.clock.now()));
+    response.completeError(StateError('This event has already started.'));
+    await tester.pumpAndSettle();
+    expect(find.text('This event has already started.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+    expect(join, findsNothing);
+    expect(find.textContaining('Joining closed.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'attendees can leave during the event and connect after it ends',
+    (tester) async {
+      final events = _Events();
+      await _mountNavigation(tester, ThemeMode.light, eventService: events);
+      final start = tester.binding.clock.now().subtract(
+        const Duration(minutes: 5),
+      );
+      await _openEventDetails(
+        tester,
+        events,
+        _detailEvent(start, participants: ['student']),
+      );
+      final leave = find.text('Leave event');
+      await tester.scrollUntilVisible(leave, 180);
+      await tester.drag(find.byType(ListView), const Offset(0, -160));
+      await tester.pumpAndSettle();
+      await tester.tap(leave);
+      await tester.pumpAndSettle();
+      expect(
+        find.text('You’ll be removed from the participant list.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      await tester.pump(
+        start
+            .add(const Duration(hours: 1))
+            .difference(tester.binding.clock.now()),
+      );
+      expect(leave, findsNothing);
+      await tester.scrollUntilVisible(
+        find.text('Connect after the meetup'),
+        140,
+      );
+      expect(find.text('Connect after the meetup'), findsOneWidget);
+    },
+  );
+
+  testWidgets('organizers keep their existing event management controls', (
+    tester,
+  ) async {
+    final events = _Events();
+    await _mountNavigation(tester, ThemeMode.light, eventService: events);
+    final start = tester.binding.clock.now().add(const Duration(minutes: 2));
+    await _openEventDetails(
+      tester,
+      events,
+      _detailEvent(start, organizerId: 'student'),
+    );
+    final edit = find.widgetWithText(ShadButton, 'Edit details');
+    await tester.scrollUntilVisible(find.text('Delete event'), 180);
+    expect(tester.widget<ShadButton>(edit).onPressed, isNotNull);
+    expect(find.text('Invite friends'), findsOneWidget);
+    await tester.pump(start.difference(tester.binding.clock.now()));
+    expect(tester.widget<ShadButton>(edit).onPressed, isNull);
+    expect(find.text('Invite friends'), findsNothing);
+    expect(find.text('Delete event'), findsOneWidget);
+    expect(find.text('Join event'), findsNothing);
+  });
+
   testWidgets('creating from a facility saves its ID and returns to it', (
     tester,
   ) async {
@@ -395,10 +586,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Friend request'), findsOneWidget);
       expect(find.text('Badminton'), findsOneWidget);
-      await tester.tap(find.text('Clear notifications'));
+      await tester.tap(find.text('Clear'));
       await tester.pumpAndSettle();
       _expectSignOutColors(tester, 'Cancel');
-      await tester.tap(find.text('Clear'));
+      await tester.tap(
+        find.descendant(
+          of: find.byType(ShadDialog),
+          matching: find.text('Clear'),
+        ),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Friend request'), findsNothing);
       expect(find.text('Badminton'), findsNothing);
@@ -481,6 +677,49 @@ void main() {
       expect(find.text('Badminton'), findsOneWidget);
     },
   );
+}
+
+EventModel _detailEvent(
+  DateTime start, {
+  EventStatus status = EventStatus.open,
+  String organizerId = 'organizer',
+  List<String> participants = const [],
+}) => EventModel(
+  eventId: 'detail-event',
+  title: 'Campus workout',
+  description: 'Meet at the gym.',
+  organizerId: organizerId,
+  facilityId: 'gym',
+  startAt: start,
+  eventType: EventType.fitness,
+  maxParticipants: 1,
+  status: status,
+  eventDuration: 60,
+  participantIds: participants,
+);
+
+Future<void> _openEventDetails(
+  WidgetTester tester,
+  _Events events,
+  EventModel event, {
+  DateTime Function()? now,
+}) async {
+  addTearDown(events.detailUpdates.close);
+  unawaited(
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(
+          MaterialPageRoute<void>(
+            builder: (_) => EventDetailsScreen(
+              event: event,
+              eventService: events,
+              authService: _Auth(),
+              now: now ?? tester.binding.clock.now,
+            ),
+          ),
+        ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void _expectSignOutColors(WidgetTester tester, String label) {
@@ -651,6 +890,10 @@ class _Friends implements FriendService {
   }
 
   @override
+  Stream<Set<String>> watchMeetupStudents(String eventId) =>
+      Stream.value(const {});
+
+  @override
   Future<StudentProfile?> findByUsername(String username) async => _profile;
 
   @override
@@ -727,8 +970,19 @@ class _Auth implements AuthService {
 }
 
 class _Events implements EventService {
+  _Events({this.joinResponse});
+
   int facilityLoads = 0;
   String? createdFacilityId;
+  final detailUpdates = StreamController<EventModel?>.broadcast();
+  final Future<void>? joinResponse;
+  String? joinedEventId;
+
+  @override
+  Future<void> joinEvent(String eventId, String userId) async {
+    joinedEventId = eventId;
+    await joinResponse;
+  }
 
   @override
   Future<List<FacilityModel>> getActiveFacilities() async {
@@ -764,8 +1018,9 @@ class _Events implements EventService {
   ]);
 
   @override
-  Stream<EventModel?> watchEvent(String eventId) =>
-      Stream.value(_event(eventId, 'Badminton'));
+  Stream<EventModel?> watchEvent(String eventId) => eventId == 'detail-event'
+      ? detailUpdates.stream
+      : Stream.value(_event(eventId, 'Badminton'));
 
   EventModel _event(
     String eventId,
