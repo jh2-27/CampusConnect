@@ -1,3 +1,6 @@
+import '../models/program.dart';
+import '../repositories/program_repository.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart';
 import 'package:group_project_repo/features/auth/repositories/user_repository.dart';
@@ -26,8 +29,15 @@ class AuthService {
   final FirebaseAuth _firebaseAuth;
   final UserRepository _userRepository;
 
-  AuthService({FirebaseAuth? firebaseAuth, required this._userRepository})
-    : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
+  final ProgramRepository _programRepository;
+  Future<List<Program>>? _catalog;
+  String? _catalogUid;
+
+  AuthService({
+    FirebaseAuth? firebaseAuth,
+    required this._userRepository,
+    required this._programRepository,
+  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
 
   String? get currentUserId => _firebaseAuth.currentUser?.uid;
 
@@ -68,23 +78,68 @@ class AuthService {
     );
   }
 
-  Future<void> completeOnboarding(UserModel user) async {
+  Future<List<Program>> loadPrograms() {
+    final uid = currentUserId;
+    if (uid == null) throw StateError('Sign in to choose a program.');
+    if (_catalogUid != uid) {
+      _catalog = null;
+      _catalogUid = uid;
+    }
+    return _catalog ??= _programRepository.loadActive().catchError((
+      Object error,
+    ) {
+      if (_catalogUid == uid) _catalog = null;
+      throw error;
+    });
+  }
+
+  Future<void> completeOnboarding(
+    UserModel user, {
+    required String programId,
+  }) async {
+    await _requireCurrentProgram(programId, user.programName);
     await _userRepository.saveUser(user);
+  }
+
+  Future<void> _requireCurrentProgram(String programId, String name) async {
+    if (!await _programRepository.isCurrent(programId, name)) {
+      _catalog = null;
+      throw const ProgramUnavailable();
+    }
   }
 
   Future<void> updateSocials(Map<String, String>? socials) {
     return updateProfile(updates: {'socials': socials});
   }
 
-  Future<void> updateProfile({required Map<String, dynamic> updates}) {
+  Future<void> updateProfile({
+    required Map<String, dynamic> updates,
+    Program? selectedProgram,
+  }) async {
     final userId = _firebaseAuth.currentUser?.uid;
     if (userId == null) {
       throw StateError('You must be signed in to update your profile.');
     }
-    return _userRepository.updateUserProfile(userId: userId, updates: updates);
+    if (updates.containsKey('programName')) {
+      throw ArgumentError(
+        'Pass the selected program to update the program name.',
+      );
+    }
+    if (selectedProgram != null) {
+      await _requireCurrentProgram(selectedProgram.id, selectedProgram.name);
+    }
+    await _userRepository.updateUserProfile(
+      userId: userId,
+      updates: {
+        ...updates,
+        if (selectedProgram != null) 'programName': selectedProgram.name,
+      },
+    );
   }
 
   Future<void> signOut() {
+    _catalog = null;
+    _catalogUid = null;
     return _firebaseAuth.signOut();
   }
 }

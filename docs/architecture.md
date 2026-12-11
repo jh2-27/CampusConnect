@@ -7,7 +7,7 @@
 ```text
 main()
   ├─ Firebase.initializeApp(DefaultFirebaseOptions)
-  ├─ UserRepository ── AuthService
+  ├─ UserRepository + ProgramRepository ── AuthService
   ├─ EventRepository + FacilityRepository ── EventService
   ├─ FriendRepository + UserRepository ── FriendService
   ├─ InviteRepository + NotificationRepository
@@ -31,7 +31,7 @@ Feature code lives in `lib/features/<feature>/`:
 
 | Feature | Responsibility |
 | --- | --- |
-| `auth` | Email/password authentication, profile model/repository, onboarding. |
+| `auth` | Email/password authentication, private profiles, program catalog, onboarding. |
 | `events` | Activity model, repository/service, browse/create/details screens and event widgets. |
 | `facilities` | Facility model, Firestore repository, directory and detail screens. |
 | `friends` | Discoverable student profiles, requests, friendships, and meetup visibility. |

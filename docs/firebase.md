@@ -21,6 +21,7 @@ The following describes the current app's primary documents. Fields are represen
 
 | Collection / path | Important fields | Purpose and access intent |
 | --- | --- | --- |
+| `programs/{id}` | `name`, `faculty`, `active` | Program catalog, readable after authentication. Import using administrative credentials. |
 | `users/{uid}` | `userId`, `displayName`, `username`, `email`, `programName`, optional `photoUrl`, `bio`, `socials`, `createdAt` | Account/profile source. The user can read and update their own account document. |
 | `student_profiles/{uid}` | `displayName`, `username`, `usernameKey`, `photoUrl` | Minimal discoverable profile. Signed-in users can look up an individual profile. |
 | `usernames/{normalizedUsername}` | `userId` | Username reservation used for case-insensitive lookup and uniqueness. |
@@ -37,6 +38,18 @@ The following describes the current app's primary documents. Fields are represen
 | `meetup_connections/{eventId}/students/{uid}` | `visible: true` | Participant opt-in to be discoverable to other meetup members after the event. |
 
 Pair IDs are made by sorting the two user IDs and joining them with `~`. This convention is shared by the client and Firestore Rules; changing it requires updating both.
+
+## Program catalog rollout
+
+The 116 Durham College programs are in `tools/durham_college_programs.csv`. Keep the ID when editing a name or faculty. Set Active to false to retire a program. Removing a CSV row does not delete its Firestore document. Run the importer from the repository root with Python 3:
+
+```shell
+python tools/import_programs.py --project YOUR_PROJECT_ID
+```
+
+When `FIRESTORE_EMULATOR_HOST` is set, the command writes to that emulator. For a live project it uses a Google Cloud CLI access token or the `GOOGLE_OAUTH_ACCESS_TOKEN` environment variable with Firestore write permission. The batch can be rerun.
+
+Seed the catalog and deploy the read permission for `programs/{id}` before releasing the picker. Students have already signed in when onboarding starts. The picker validates the selection and saves the selected name in the existing private `programName` field.
 
 ## Facility documents
 

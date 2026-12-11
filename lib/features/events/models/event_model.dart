@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:group_project_repo/core/constants/event_constants.dart';
 
+enum EventAvailability { open, full, inProgress, ended, cancelled }
+
 class EventModel {
   final String eventId;
   final String title;
@@ -16,6 +18,19 @@ class EventModel {
   final List<String> participantIds;
 
   int get participantCount => participantIds.length;
+  DateTime get endAt => startAt.add(Duration(minutes: eventDuration));
+
+  EventAvailability availabilityAt(DateTime now) {
+    if (status == EventStatus.cancelled) return EventAvailability.cancelled;
+    if (status == EventStatus.completed || !endAt.isAfter(now)) {
+      return EventAvailability.ended;
+    }
+    if (!startAt.isAfter(now)) return EventAvailability.inProgress;
+    if (status == EventStatus.full || participantCount >= maxParticipants) {
+      return EventAvailability.full;
+    }
+    return EventAvailability.open;
+  }
 
   EventModel({
     required this.eventId,

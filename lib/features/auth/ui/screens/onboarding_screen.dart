@@ -62,7 +62,13 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         );
       }
     } else {
-      await _onboarding.saveProfile(userId: widget.userId, email: widget.email);
+      final saved = await _onboarding.saveProfile(
+        userId: widget.userId,
+        email: widget.email,
+      );
+      if (mounted && !saved && _onboarding.currentStep == 0) {
+        _pageController.jumpToPage(0);
+      }
     }
   }
 

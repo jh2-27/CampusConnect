@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -119,10 +120,14 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
                     builder: (context, section, _) => ShadTabs<FriendsSection>(
                       value: section,
                       scrollable: true,
+                      physics: ScrollPhysics.alwaysScrollable(),
+                      decoration: ShadDecoration(color: Color.fromARGB(0, 0, 0, 0)),
                       onChanged: (section) =>
                           state.friendsSection.value = section,
                       tabs: [
                         ShadTab(
+                          foregroundColor: ShadTheme.of(context).colorScheme.mutedForeground,
+                          selectedBackgroundColor: ShadTheme.of(context).colorScheme.secondary,
                           value: FriendsSection.friends,
                           content: Column(
                             children: [
@@ -137,6 +142,8 @@ class _FriendsTabScreenState extends State<FriendsTabScreen> {
                           child: const Text('My friends'),
                         ),
                         ShadTab(
+                          foregroundColor: ShadTheme.of(context).colorScheme.mutedForeground,
+                          selectedBackgroundColor: ShadTheme.of(context).colorScheme.secondary,
                           value: FriendsSection.requests,
                           content: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

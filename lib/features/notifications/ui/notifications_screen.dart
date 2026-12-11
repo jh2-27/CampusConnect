@@ -90,7 +90,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         final theme = ShadTheme.of(context);
         final ghost = theme.ghostButtonTheme;
         return ShadDialog(
-          title: const Text('Clear notifications?'),
+          title: const Text('Clear?'),
           actions: [
             ShadButton.outline(
               backgroundColor: ghost.backgroundColor ?? Colors.transparent,
@@ -184,7 +184,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ? _clearInbox
                         : null,
                     child: Text(
-                      _clearing ? 'Clearing?' : 'Clear notifications',
+                      _clearing ? 'Clearing?' : 'Clear',
                     ),
                   ),
                 ],

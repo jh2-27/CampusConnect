@@ -1,9 +1,11 @@
 import '../../../../core/routing/signed_in_scope.dart';
 
 import 'package:group_project_repo/core/theme/app_theme.dart';
+import 'package:group_project_repo/features/auth/models/program.dart';
 import 'package:group_project_repo/features/auth/models/user_model.dart';
 import 'package:group_project_repo/features/auth/services/auth_service.dart';
 import 'package:group_project_repo/features/auth/ui/widgets/avatar_picker.dart';
+import 'package:group_project_repo/features/auth/ui/widgets/program_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
@@ -14,12 +16,14 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: _ProfileContent(
-        profile: SignedInScope.profileOf(context),
-        authService: authService,
-        onSignOut: () => SignedInScope.signOut(context),
+    return ScaffoldMessenger(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Profile')),
+        body: _ProfileContent(
+          profile: SignedInScope.profileOf(context),
+          authService: authService,
+          onSignOut: () => SignedInScope.signOut(context),
+        ),
       ),
     );
   }
@@ -77,6 +81,8 @@ class _ProfileContentState extends State<_ProfileContent> {
   late final TextEditingController _bioController;
 
   late Set<String> _selectedSocials;
+  late String _savedProgramName;
+  Program? _selectedProgram;
   String? _selectedPhotoUrl;
   bool _hasChanges = false;
   bool _isSaving = false;
@@ -89,9 +95,7 @@ class _ProfileContentState extends State<_ProfileContent> {
       for (final platform in _socialPlatforms.keys)
         platform: TextEditingController(),
     };
-    _programNameController = TextEditingController(
-      text: widget.profile.programName,
-    );
+    _programNameController = TextEditingController();
     _emailController = TextEditingController(text: widget.profile.email);
     _bioController = TextEditingController(text: widget.profile.bio ?? '');
     _loadProfileValues();
@@ -112,7 +116,9 @@ class _ProfileContentState extends State<_ProfileContent> {
 
   void _loadProfileValues() {
     _selectedPhotoUrl = widget.profile.photoUrl;
-    _programNameController.text = widget.profile.programName;
+    _savedProgramName = widget.profile.programName;
+    _programNameController.text = _savedProgramName;
+    _selectedProgram = null;
     _bioController.text = widget.profile.bio ?? '';
     final socials = widget.profile.socials ?? const <String, String>{};
     _selectedSocials = {
@@ -145,6 +151,7 @@ class _ProfileContentState extends State<_ProfileContent> {
       controller.dispose();
     }
     _programNameController.dispose();
+    _emailController.dispose();
     _bioController.dispose();
     super.dispose();
   }
@@ -163,11 +170,12 @@ class _ProfileContentState extends State<_ProfileContent> {
   }
 
   Future<void> _saveProfileChanges() async {
-    final programName = _programNameController.text.trim();
+    final programName = _programNameController.text;
+    final changingProgram = programName != _savedProgramName;
     final bio = _bioController.text.trim();
-    if (programName.isEmpty) {
+    if (changingProgram && _selectedProgram?.name != programName) {
       setState(() {
-        _saveError = 'Program cannot be empty.';
+        _saveError = 'Choose a valid program from the list.';
       });
       return;
     }
@@ -196,13 +204,22 @@ class _ProfileContentState extends State<_ProfileContent> {
     });
     try {
       await widget.authService.updateProfile(
+        selectedProgram: changingProgram ? _selectedProgram : null,
         updates: {
           'socials': updatedSocials.isEmpty ? null : updatedSocials,
           'photoUrl': _selectedPhotoUrl,
-          'programName': programName,
           'bio': bio.isEmpty ? null : bio,
         },
       );
+    } on ProgramUnavailable catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _selectedProgram = null;
+        _programNameController.text = _savedProgramName;
+        _isSaving = false;
+        _saveError = error.toString();
+      });
+      return;
     } catch (error, stackTrace) {
       debugPrint('Could not save profile changes: $error\n$stackTrace');
       if (!mounted) return;
@@ -217,6 +234,8 @@ class _ProfileContentState extends State<_ProfileContent> {
     setState(() {
       _isSaving = false;
       _hasChanges = false;
+      _savedProgramName = programName;
+      _selectedProgram = null;
     });
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Profile updated.')));
@@ -301,15 +320,18 @@ class _ProfileContentState extends State<_ProfileContent> {
                 enabled: false,
                 onChanged: (_) => () {},
               ),
-              _EditableProfileField(
+              ProgramPicker(
                 label: 'Program',
                 controller: _programNameController,
                 enabled: !_isSaving,
-                onChanged: (_) => setState(() {
+                loadPrograms: widget.authService.loadPrograms,
+                onSelection: (program) => setState(() {
+                  _selectedProgram = program;
                   _hasChanges = true;
                   _saveError = null;
                 }),
               ),
+              const SizedBox(height: 20),
               _EditableProfileField(
                 label: 'Bio',
                 controller: _bioController,
